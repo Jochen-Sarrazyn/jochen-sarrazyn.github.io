@@ -11,9 +11,9 @@
 const IMAGE_FOLDER = "Cards/";
 
 const CARDS = [
-  { id: "ED23A6CH001", file: "ED23A6CH001.jpg", name: "Bruine Teckel boom" },
-  { id: "ED23A6CH002", file: "ED23A6CH002.jpg", name: "Blonde Teckel boom" },
-  { id: "ED23A6CH003", file: "ED23A6CH003.jpg", name: "Nog een bruine Teckel boom" },
+  { id: "ED23A6CH001", file: "ED23A6CH001.png", name: "Bruine Teckel boom" },
+  { id: "ED23A6CH002", file: "ED23A6CH002.png", name: "Blonde Teckel boom" },
+  { id: "ED23A6CH003", file: "ED23A6CH003.png", name: "Nog een bruine Teckel boom" },
   { id: "ED23A6CH004", file: "ED23A6CH004.jpg", name: "Dachshund through the snow" },
   { id: "ED23A6CH005", file: "ED23A6CH005.jpg", name: "Gingerbread candy" },
   { id: "ED23A6CH006", file: "ED23A6CH006.jpg", name: "Gingerbread bowtie" },
