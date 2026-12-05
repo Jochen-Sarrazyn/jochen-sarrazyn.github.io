@@ -11,12 +11,12 @@
 const IMAGE_FOLDER = "images/";
 
 const CARDS = [
-  { id: "K01", file: "kerst01.jpg", name: "Kerstboom" },
-  { id: "K02", file: "kerst02.jpg", name: "Sneeuwman" },
-  { id: "K03", file: "kerst03.jpg", name: "Rendier" },
-  { id: "K04", file: "kerst04.jpg", name: "Kerstbal" },
-  { id: "K05", file: "kerst05.jpg", name: "Kerststal" },
-  { id: "K06", file: "kerst06.jpg", name: "Sneeuwvlok" }
+  { id: "K01", file: "ED23A6CH001.jpg", name: "Kerstboom" },
+  { id: "K02", file: "ED23A6CH002.jpg", name: "Sneeuwman" },
+  { id: "K03", file: "ED23A6CH003.jpg", name: "Rendier" },
+  { id: "K04", file: "ED23A6CH004.jpg", name: "Kerstbal" },
+  { id: "K05", file: "ED23A6CH005.jpg", name: "Kerststal" },
+  { id: "K06", file: "ED23A6CH006.jpg", name: "Sneeuwvlok" }
 ];
 
 // Vervangafbeelding als een foto niet gevonden wordt (SVG als tekst)
