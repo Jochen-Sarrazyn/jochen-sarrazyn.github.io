@@ -8,7 +8,7 @@
 //   name : de naam die de koper ziet
 // ============================================================
 
-const IMAGE_FOLDER = "images/";
+const IMAGE_FOLDER = "Cards/";
 
 const CARDS = [
   { id: "K01", file: "ED23A6CH001.jpg", name: "Kerstboom" },
