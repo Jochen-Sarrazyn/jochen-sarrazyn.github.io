@@ -166,6 +166,9 @@
         <label>*Postcode <input type="text" name="postal" required></label>
         <label>*Woonplaats <input type="text" name="city" required></label>
         <label>Opmerkingen <input type="text" name="comments"></label>
+        <input type="hidden" name="order" id="orderField">
+        <input type="hidden" name="orderJson" id="orderJsonField">
+        <input type="hidden" name="_subject" value="Nieuwe kaartjesbestelling">
         <button type="submit" class="send" id="sendButton">Verzenden</button>
         <p id="status" role="status"></p>
       </form>
@@ -360,44 +363,19 @@
     }
 
     // ---------- Verzenden ----------
-    form.addEventListener("submit", async event => {
-      event.preventDefault();                       // niet automatisch van pagina wisselen
-
+    // We vullen de verborgen velden in en laten de browser het formulier
+    // op de gewone manier versturen (zoals in je oorspronkelijke versie).
+    form.addEventListener("submit", event => {
       if (cart.length === 0) {
+        event.preventDefault();                     // niet versturen
         statusEl.className = "fout";
         statusEl.textContent = "Je mandje is leeg. Voeg eerst een kaartje toe.";
         return;
       }
-
       const items = buildOrderData();
-      const data = new FormData(form);              // alle ingevulde velden
-      data.set("order", buildOrderText(items));     // leesbare lijst
-      data.set("orderJson", JSON.stringify(items)); // voor maker.html
-      data.set("_subject", "Nieuwe kaartjesbestelling");
-
-      const button = document.getElementById("sendButton");
-      button.disabled = true;
-      statusEl.className = "";
-      statusEl.textContent = "Bezig met verzenden...";
-
-      try {
-        const response = await fetch(form.action, {
-          method: "POST",
-          body: data,
-          headers: { Accept: "application/json" }
-        });
-        if (!response.ok) throw new Error("Server antwoordde " + response.status);
-        statusEl.className = "ok";
-        statusEl.textContent = "Bedankt! Je bestelling is verzonden.";
-        cart = [];
-        form.reset();
-        renderCart();
-      } catch (error) {
-        statusEl.className = "fout";
-        statusEl.textContent = "Verzenden is mislukt. Probeer opnieuw of mail naar jochensarrazyn@gmail.com.";
-      } finally {
-        button.disabled = false;
-      }
+      document.getElementById("orderField").value = buildOrderText(items);
+      document.getElementById("orderJsonField").value = JSON.stringify(items);
+      // geen preventDefault: de browser verstuurt het formulier nu naar Formspree
     });
 
     // ---------- Vergroten: klik ----------
