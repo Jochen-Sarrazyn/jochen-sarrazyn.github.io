@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kerstkaartjes - maker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 20px; color: #1d2a23; background: #f4f7f4; }
+    h1 { margin: 0 0 4px; color: #14452f; }
+    .box { background: #fff; border: 1px solid #cfd8d2; border-radius: 6px; padding: 14px; margin: 16px 0; }
+    textarea { width: 100%; height: 90px; font-family: monospace; padding: 6px; }
+    button { font: inherit; padding: 8px 12px; border: 0; border-radius: 4px; background: #14452f; color: #fff; cursor: pointer; margin-right: 6px; }
+    button:hover { background: #0e3322; }
+    button.grey { background: #5a6b62; }
+    table { border-collapse: collapse; width: 100%; background: #fff; }
+    th, td { border: 1px solid #cfd8d2; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #e3e9e5; }
+    td img { width: 160px; height: 120px; object-fit: contain; background: #eef2ee; cursor: zoom-in; display: block; }
+    td img:hover { outline: 2px solid #14452f; }
+    td.num { text-align: center; font-size: 1.3rem; font-weight: bold; }
+    tr.ordered { background: #eaf5ee; }
+    ul { margin: 0; padding-left: 18px; }
+    .msg { margin-top: 8px; font-weight: bold; }
+    .msg.fout { color: #a4262c; }
+
+    #lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 100;
+      flex-direction: column; align-items: center; justify-content: center; cursor: zoom-out; padding: 20px; }
+    #lightbox.open { display: flex; }
+    #lightbox img { max-width: 95vw; max-height: 85vh; background: #fff; }
+    #lightbox p { color: #fff; margin: 10px 0 0; }
+    #hoverPreview { display: none; position: fixed; z-index: 50; pointer-events: none; border: 3px solid #fff;
+      box-shadow: 0 6px 24px rgba(0,0,0,.45); background: #fff; }
+    #hoverPreview img { display: block; width: 420px; max-width: 45vw; height: auto; }
+
+    @media print {
+      .box, button { display: none; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Kerstkaartjes - makerspagina</h1>
+  <p>Alle kaartjes met naam, bestandsnaam, ID, aantal en foto.</p>
+
+  <div class="box">
+    <strong>Bestelling inladen</strong>
+    <p>Plak hier de regel <em>orderJson</em> uit de mail van Formspree en klik op "Bestelling tonen".</p>
+    <textarea id="orderInput" placeholder='[{"id":"K01","file":"kerst01.jpg","name":"Kerstboom","qty":2,"text":"Zalig kerstfeest"}]'></textarea>
+    <p>
+      <button id="loadButton">Bestelling tonen</button>
+      <button id="clearButton" class="grey">Wissen</button>
+      <button id="printButton" class="grey">Afdrukken</button>
+      <label><input type="checkbox" id="onlyOrdered"> Toon enkel bestelde kaartjes</label>
+    </p>
+    <div id="message" class="msg"></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Foto</th><th>Naam</th><th>Bestandsnaam</th><th>ID</th><th>Aantal</th><th>Teksten</th></tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+    <tfoot>
+      <tr><th colspan="4">Totaal aantal kaartjes</th><th id="grandTotal" class="num">0</th><th></th></tr>
+    </tfoot>
+  </table>
+
+  <div id="lightbox" role="dialog" aria-label="Vergrote foto"><img id="lightboxImg" alt=""><p id="lightboxCaption"></p></div>
+  <div id="hoverPreview"><img id="hoverImg" alt=""></div>
+
+  <script src="cards.js"></script>
+  <script>
+    let order = [];   // lijst van { id, qty, text, ... } uit de mail
+
+    const tableBody  = document.getElementById("tableBody");
+    const messageEl  = document.getElementById("message");
+    const onlyOrdered = document.getElementById("onlyOrdered");
+    const lightbox   = document.getElementById("lightbox");
+    const hoverBox   = document.getElementById("hoverPreview");
+    const hoverImg   = document.getElementById("hoverImg");
+
+    function makeImage(card) {
+      const img = document.createElement("img");
+      img.src = IMAGE_FOLDER + card.file;
+      img.alt = card.name;
+      img.onerror = () => { img.onerror = null; img.src = PLACEHOLDER; };
+      img.addEventListener("click", () => openLightbox(img.src, card.name));
+      img.addEventListener("mouseenter", () => showHover(img.src));
+      img.addEventListener("mousemove", moveHover);
+      img.addEventListener("mouseleave", hideHover);
+      return img;
+    }
+
+    function cell(content, className) {
+      const td = document.createElement("td");
+      if (className) td.className = className;
+      if (content instanceof Node) td.appendChild(content);
+      else td.textContent = content;
+      return td;
+    }
+
+    function renderTable() {
+      tableBody.innerHTML = "";
+      let grandTotal = 0;
+
+      CARDS.forEach(card => {
+        const lines = order.filter(o => o.id === card.id);
+        const total = lines.reduce((sum, l) => sum + l.qty, 0);
+        grandTotal += total;
+
+        if (onlyOrdered.checked && total === 0) return;   // verberg niet-bestelde
+
+        // Teksten: een lijstje "2x - Zalig kerstfeest"
+        const list = document.createElement("ul");
+        lines.forEach(l => {
+          const li = document.createElement("li");
+          li.textContent = l.qty + "x - " + (l.text || "(geen tekst)");
+          list.appendChild(li);
+        });
+
+        const tr = document.createElement("tr");
+        if (total > 0) tr.className = "ordered";
+        tr.append(
+          cell(makeImage(card)),
+          cell(card.name),
+          cell(card.file),
+          cell(card.id),
+          cell(total, "num"),
+          cell(list)
+        );
+        tableBody.appendChild(tr);
+      });
+
+      document.getElementById("grandTotal").textContent = grandTotal;
+    }
+
+    document.getElementById("loadButton").addEventListener("click", () => {
+      const raw = document.getElementById("orderInput").value.trim();
+      messageEl.className = "msg";
+      if (!raw) { messageEl.textContent = "Plak eerst de bestelling."; messageEl.className = "msg fout"; return; }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error("geen lijst");
+        order = parsed.map(o => ({ id: String(o.id), qty: Number(o.qty) || 0, text: o.text || "" }));
+        const unknown = order.filter(o => !CARDS.some(c => c.id === o.id));
+        messageEl.textContent = unknown.length
+          ? "Let op: onbekende ID's: " + unknown.map(o => o.id).join(", ")
+          : "Bestelling geladen.";
+        if (unknown.length) messageEl.className = "msg fout";
+        renderTable();
+      } catch (e) {
+        messageEl.textContent = "Dit lijkt geen geldige bestelling. Kopieer enkel de tekst na 'orderJson'.";
+        messageEl.className = "msg fout";
+      }
+    });
+
+    document.getElementById("clearButton").addEventListener("click", () => {
+      order = [];
+      document.getElementById("orderInput").value = "";
+      messageEl.textContent = "";
+      renderTable();
+    });
+    document.getElementById("printButton").addEventListener("click", () => window.print());
+    onlyOrdered.addEventListener("change", renderTable);
+
+    // ---------- vergroten ----------
+    function openLightbox(src, caption) {
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("lightboxCaption").textContent = caption;
+      lightbox.classList.add("open");
+      hideHover();
+    }
+    lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") lightbox.classList.remove("open"); });
+
+    const hasMouse = window.matchMedia("(hover: hover)").matches;
+    function showHover(src) { if (!hasMouse) return; hoverImg.src = src; hoverBox.style.display = "block"; }
+    function moveHover(e) {
+      const w = hoverBox.offsetWidth, h = hoverBox.offsetHeight;
+      let x = e.clientX + 20, y = e.clientY + 20;
+      if (x + w > window.innerWidth)  x = e.clientX - w - 20;
+      if (y + h > window.innerHeight) y = window.innerHeight - h - 10;
+      hoverBox.style.left = Math.max(10, x) + "px";
+      hoverBox.style.top  = Math.max(10, y) + "px";
+    }
+    function hideHover() { hoverBox.style.display = "none"; }
+
+    renderTable();
+  </script>
+</body>
+</html>
