@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Excel-test</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:row;font:14px/1.3 "Segoe UI",system-ui,sans-serif;color:#1f2328;background:#fff}
+#main{flex:1;min-width:0;display:flex;flex-direction:column;height:100vh}
+header{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#185c37;color:#fff;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:600}
+#ins{flex:1;opacity:.85;min-width:120px}
+header input{padding:4px 8px;border:0;border-radius:3px;min-width:220px;font:inherit}
+button{font:inherit;padding:4px 10px;border:1px solid #c5ccd3;background:#f6f8fa;border-radius:3px;cursor:pointer;white-space:nowrap;color:#1f2328}
+button:hover{background:#e8ecf0}
+header button{border-color:#ffffff55}
+#tb{display:flex;gap:6px;padding:6px 12px;border-bottom:1px solid #d0d7de;align-items:center;flex-wrap:wrap;background:#f6f8fa}
+#nb{width:96px;text-align:center;font-weight:600;padding:4px;border:1px solid #c5ccd3;border-radius:3px;font:inherit}
+#fx{flex:1;min-width:140px;padding:4px 6px;border:1px solid #c5ccd3;border-radius:3px;font:inherit}
+#wrap{flex:1;overflow:auto;position:relative;scroll-padding:24px 56px}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed}
+th{background:#f0f2f4;font-weight:500;position:sticky;top:0;z-index:2;border-right:1px solid #d0d7de;border-bottom:1px solid #d0d7de;padding:0 4px;color:#57606a;height:24px;overflow:hidden}
+th.r{left:0;width:56px;min-width:56px;z-index:2}
+tbody th.r{top:auto}
+thead th.r{z-index:3}
+td{border-right:1px solid #e1e4e8;border-bottom:1px solid #e1e4e8;padding:0;height:24px;overflow:hidden}
+tr.sp td{border:0;padding:0}
+td input{width:100%;height:100%;border:0;padding:0 5px;font:inherit;background:transparent;outline:0}
+td.sel{background:#e3f1e9}
+td.act{outline:2px solid #185c37;outline-offset:-2px}
+td.lock input{background:#f3f4f6;color:#444}
+#dlg{display:none;flex:none;width:350px;height:100vh;overflow:auto;background:#f8fafc;border-left:1px solid #d0d7de}
+#dlg>div{display:none}
+
+#ac{display:none;position:fixed;z-index:20;background:#fff;border:1px solid #9aa4ae;box-shadow:0 2px 8px #0003;max-height:200px;overflow:auto;min-width:170px;font:13px "Segoe UI",system-ui,sans-serif}
+#ac div{padding:3px 10px;cursor:pointer}#ac div.on{background:#185c37;color:#fff}
+td.pt{outline:2px dashed #1a5fb4;outline-offset:-2px;background:#e8f0fe}
+
+#tabs{display:flex;gap:2px;padding:4px 8px 0;background:#f0f2f4;border-top:1px solid #d0d7de}
+#tabs button{border:1px solid #d0d7de;border-bottom:0;border-radius:4px 4px 0 0;background:#e3e6ea;padding:4px 16px}
+#tabs input{padding:3px 8px;border:1px solid #185c37;border-radius:4px 4px 0 0;width:120px;font:inherit}
+#tabs button.on{background:#fff;font-weight:600;color:#185c37}
+#dlg label{display:block;margin:10px 0 0;font-weight:600}#dlg label.ck{font-weight:400;margin:6px 0}
+#dlg label input:not([type=checkbox]),#dlg .rg input,#dlg .pb>input,#dlg select{display:block;width:100%;padding:5px 7px;border:1px solid #c5ccd3;border-radius:3px;font:inherit;margin-top:2px;background:#fff}
+#dlg textarea{width:100%;font:12px monospace}#dlg label select{display:block;width:100%;padding:5px 7px;border:1px solid #c5ccd3;border-radius:3px;font:inherit;margin-top:2px}#dlg label input[type=checkbox]{display:inline;width:auto;margin:0 6px 0 0}#dlg #pN{width:min(720px,94vw)}#cm{color:#b42318;margin:4px 0}
+.nr{display:flex;gap:6px;margin:4px 0;align-items:center}.nr input{padding:4px 6px;border:1px solid #c5ccd3;border-radius:3px;font:inherit}.nr .n1{width:30%}.nr .n2{flex:1}.nr input:disabled{background:#f3f4f6}
+th.spc,td.spc{border:0;padding:0}
+td.dd{position:relative}td.dd.act::after{content:"▾";position:absolute;right:4px;top:3px;font-size:13px;color:#185c37;pointer-events:none}
+td.cb input{font-size:17px;cursor:pointer;caret-color:transparent;text-align:center}
+#ddl{display:none;position:fixed;z-index:25;background:#fff;border:1px solid #9aa4ae;box-shadow:0 2px 8px #0003;max-height:220px;overflow:auto;font:13px "Segoe UI",system-ui,sans-serif}
+#ddl div{padding:4px 12px;cursor:pointer}#ddl div:hover{background:#185c37;color:#fff}
+.chart{position:absolute;z-index:1;background:#fff;border:1px solid #b8c0c8;box-shadow:0 1px 4px #0002;resize:both;overflow:hidden;cursor:move;min-width:200px;min-height:140px}
+.chart svg{width:100%;height:100%;display:block;pointer-events:none}
+#err{display:none;background:#fde8e8;color:#8a1f11;padding:6px 12px;border-bottom:1px solid #f1b8b0;cursor:pointer}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;border-bottom:1px solid #d0d7de;background:#fff;font-size:15px;position:sticky;top:0;z-index:2}
+.ph .x{border:0;background:transparent;font-size:16px;padding:2px 6px}
+.pb{padding:6px 16px 16px}.lab{font-weight:600;margin:14px 0 4px}.hint{color:#57606a;font-size:12px;margin:6px 0}.er{color:#b42318;margin:6px 0}
+.rg{display:flex;gap:4px;align-items:center}.rg input{flex:1;min-width:0}.pk{padding:3px 8px;font-size:15px}.pk.on{background:#185c37;color:#fff;border-color:#185c37}
+button.pri{background:#185c37;color:#fff;border-color:#185c37}button.pri:hover{background:#134a2d}
+.nr{margin:8px 0;padding:8px;background:#fff;border:1px solid #e1e4e8;border-radius:4px}.nr .n1{display:block;width:100%;margin-bottom:4px;padding:4px 6px;border:1px solid #c5ccd3;border-radius:3px;font:inherit}
+.nr .n2{padding:4px 6px;border:1px solid #c5ccd3;border-radius:3px;font:inherit}.nr input:disabled{background:#f3f4f6}
+.rule{display:flex;align-items:center;gap:8px;padding:8px;margin:6px 0;background:#fff;border:1px solid #e1e4e8;border-radius:4px;cursor:pointer}.rule>div:first-child{flex:1;min-width:0}.rule:hover{border-color:#185c37}
+.chip{padding:2px 8px;border:1px solid #d0d7de;border-radius:3px;font-size:12px}.rd{border:0;background:transparent}
+.tabs2{display:flex;border-bottom:1px solid #d0d7de;margin:10px 0 0}.tabs2 button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:8px}.tabs2 button.on{border-bottom-color:#185c37;color:#185c37;font-weight:600}
+#fPrev{padding:8px 10px;background:#b7e1cd;border:1px solid #d0d7de;border-bottom:0;border-radius:3px 3px 0 0}.stb{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:6px;background:#fff;border:1px solid #d0d7de;border-radius:0 0 3px 3px}
+.stb button.on{background:#d9efe2;border-color:#185c37}.stb input[type=color]{width:30px;height:24px;padding:0;border:1px solid #c5ccd3;vertical-align:middle}.stb span button{padding:0 5px;border:0;background:transparent}
+#fSc input[type=color]{width:100%;height:30px;padding:0}#cPrev{height:18px;border-radius:3px;border:1px solid #d0d7de}button.lnk{border:0;background:transparent;color:#185c37;font-weight:600;padding:4px 0}
+td.mm{position:relative;overflow:visible;z-index:1}td.mm input{position:absolute;left:0;top:0;background:#fff;border-right:1px solid #e1e4e8;border-bottom:1px solid #e1e4e8;z-index:1}
+td.mm.lock input{background:#f3f4f6}td.mm.sel input{background:#e3f1e9}td.mm.act{outline:none}td.mm.act input{outline:2px solid #185c37;outline-offset:-2px}td.mc input{visibility:hidden}
+</style></head><body>
+
+<!-- ============================================================
+  1. INSTELLINGEN (hier pas je alles aan per test)
+  ============================================================ -->
+<script>
+const CONFIG={
+  id:"excel-test-demo",          // uniek per test (bewaart de voortgang van de student in de browser)
+  titel:"Excel-test: verkoopoverzicht",
+  instructie:"Werk in de bladen onderaan. Grijze cellen staan vast. Gebruik formules (=…).",
+  opdracht:"",                   // optioneel: vooraf ingevulde opdrachtnaam of -nummer in het downloadvenster
+  rijen:40000, kolommen:26,      // aantal rijen / kolommen (maximaal Z)
+  codeVeld:true,                 // knop "Opdracht laden" (code van de sjabloon-maker plakken); false = verbergen
+  startcode:"",                  // of: plak hier de code van de sjabloon-maker, dan gebruikt de pagina die als start
+
+  // NAMEN (benoemde bereiken, constanten of LAMBDA-functies), te gebruiken in alle formules en bladen.
+  // Student kan zelf namen maken via het naamvak links van de formulebalk.
+  namen:{Prijzen:"Blad1!$C$2:$C$5",Aantallen:"Blad1!$B$2:$B$5",BTW:"0.21",Kwadraat:"LAMBDA(x;x^2)"},
+
+  // Per blad kun je ook instellen (zie demo hieronder):
+  //   lijsten:[{ref:"B5",bron:"Appel;Peer;Kiwi"}]   keuzelijst in cellen (bron: opties met ; of een bereik/naam, bv. "=Blad2!A1:A5")
+  //   vakjes:["B6"]                                 selectievakjes (WAAR/ONWAAR) in cellen
+  //   grafieken:[{type:"kolom",titel:"…",bron:"A1:B5",x:470,y:10,w:420,h:260}]   type: kolom, lijn, cirkel of spreiding
+  // BLADEN: naam, verborgen:true (student ziet het tabblad niet, het zit wel in het gedownloade bestand),
+  // kolomBreedte (px) en template. Zet verborgen bladen als laatste.
+  // Cel in template: waarde of {v:"tekst of =formule", b:1 (vet), bg:"#e3eefb", d:2 (decimalen), f:"€" of "%", lock:1 (vergrendeld)}
+  // Verwijzen naar een ander blad kan zoals in Excel: =Blad2!B1 of ='Mijn blad'!B1
+  bladen:[
+    {naam:"Blad1",kolomBreedte:{A:170},template:{
+      A1:{v:"Product",b:1,bg:"#e3eefb",lock:1}, B1:{v:"Aantal",b:1,bg:"#e3eefb",lock:1},
+      C1:{v:"Prijs",b:1,bg:"#e3eefb",lock:1},   D1:{v:"Totaal",b:1,bg:"#e3eefb",lock:1},
+      A2:{v:"Appel",lock:1}, B2:{v:12,lock:1}, C2:{v:0.5,lock:1,f:"€",d:2},
+      A3:{v:"Peer",lock:1},  B3:{v:8,lock:1},  C3:{v:0.8,lock:1,f:"€",d:2},
+      A4:{v:"Banaan",lock:1},B4:{v:20,lock:1}, C4:{v:0.25,lock:1,f:"€",d:2},
+      A5:{v:"Kiwi",lock:1},  B5:{v:5,lock:1},  C5:{v:1.5,lock:1,f:"€",d:2},
+      A7:{v:"Totaal",b:1,lock:1}
+    },grafieken:[{id:"g1",type:"kolom",titel:"Aantal per product",bron:"A1:B5",x:470,y:10,w:420,h:260}]},
+    {naam:"Blad2",template:{A1:{v:"Korting",b:1,lock:1},B1:{v:0.1,lock:1,f:"%"},A3:{v:"Totaal na korting:",lock:1},A5:{v:"Kies een product:",lock:1},A6:{v:"Betaald?",lock:1}},lijsten:[{ref:"B5",bron:"Appel;Peer;Banaan;Kiwi"}],vakjes:["B6"]},
+    {naam:"Blad3",template:{}},
+    {naam:"Data",verborgen:true,template:{A1:{v:"Thema",b:1},A2:"Fruit"}}
+  ]
+};
+</script>
+
+<div id="main">
+<header><h1 id="ti"></h1><span id="ins"></span><button id="bC">Opdracht laden</button><button id="bN">Namen beheren</button><button id="bX">Opnieuw beginnen</button><button id="bD">Download .xlsx</button></header>
+<div id="err" onclick="this.style.display='none'" title="Klik om te sluiten"></div>
+<div id="tb"><input id="nb" value="A1" autocomplete="off" spellcheck="false" title="Naamvak: typ een cel (B7), een bereik (A1:C5) of een naam om te gaan; of een nieuwe naam om de selectie een naam te geven">
+<button id="bB" title="Vet"><b>B</b></button><button id="bE" title="Euro">€</button><button id="bP" title="Procent">%</button>
+<button id="b1" title="Meer decimalen">,0+</button><button id="b0" title="Minder decimalen">,0−</button>
+<button id="bCk" title="Selectievakje (WAAR/ONWAAR) in de selectie">☑</button><button id="bDd" title="Keuzelijst voor de selectie">▾ Lijst</button><button id="bGr" title="Grafiek invoegen (kolom, lijn, cirkel of spreiding)">📊 Grafiek</button><button id="bMg" title="Cellen samenvoegen of weer splitsen">⊟ Samenvoegen</button><button id="bCf" title="Voorwaardelijke opmaak">🎨 Opmaak</button><input id="fx" placeholder="Formulebalk" autocomplete="off" spellcheck="false"></div>
+<div id="wrap"></div>
+
+<div id="tabs"></div>
+</div>
+<div id="ac"></div>
+<div id="ddl"></div>
+<aside id="dlg">
+<div id="pI"><div class="ph"><b>Gegevens voor je bestand</b><button class="cl x" title="Sluiten">✕</button></div><div class="pb">
+<p>Vul je gegevens in. Ze komen in het bestand dat je downloadt.</p>
+<label>Naam<input id="fN" autocomplete="off"></label><label>Voornaam<input id="fV" autocomplete="off"></label><label>Klas<input id="fK" autocomplete="off"></label>
+<label>Datum<input id="fD" type="date"></label><label>Opdracht (naam of nummer)<input id="fO" autocomplete="off"></label>
+<p><button id="bG" class="pri">Downloaden</button> <button class="cl">Annuleren</button></p></div></div>
+<div id="pC"><div class="ph"><b>Opdracht laden</b><button class="cl x" title="Sluiten">✕</button></div><div class="pb">
+<p>Plak de code van je opdracht. Je huidige blad wordt vervangen.</p><textarea id="code" rows="6"></textarea><p><small>of kies een codebestand:</small> <input type="file" id="cfile" accept=".txt,.json"></p><p id="cm" class="er"></p><p><button id="bL" class="pri">Laden</button> <button class="cl">Sluiten</button></p></div></div>
+<div id="pN"><div class="ph"><b>Namen beheren</b><button class="cl x" title="Sluiten">✕</button></div><div class="pb">
+<p>Geef een naam aan een bereik (bv. <code>Blad1!$C$2:$C$5</code>), een getal (<code>0.21</code>) of een LAMBDA (<code>LAMBDA(x;x^2)</code>). Met ⊞ kies je het bereik op het blad. Een 🔒 hoort vast bij de opdracht.</p>
+<div id="nl"></div><p id="nm2" class="er"></p><p><button id="bNa">+ Nieuwe naam</button> <button id="bNs" class="pri">Opslaan</button> <button class="cl">Sluiten</button></p></div></div>
+<div id="pX"><div class="ph"><b>Opnieuw beginnen</b><button class="cl x" title="Sluiten">✕</button></div><div class="pb">
+<p>Je huidige werk gaat verloren. Waarmee wil je verder?</p>
+<p><button id="bX1">Terug naar het startpunt van de opdracht</button></p><p><button id="bX2">Volledig leeg blad (3 lege bladen)</button></p><p><button class="cl">Annuleren</button></p></div></div>
+<div id="pD"><div class="ph"><b>Keuzelijst</b><button class="cl x" title="Sluiten">✕</button></div><div class="pb">
+<div class="lab">Toepassen op bereik</div><div class="rg"><input id="dR" placeholder="bv. B2:B10"><button class="pk" title="Kies het bereik op het blad">⊞</button></div>
+<div class="lab">Opties of bron</div><div class="rg"><input id="dS" data-pre="1" data-abs="1" placeholder="Appel;Peer;Kiwi of Blad2!A1:A5"><button class="pk" title="Kies een bereik op het blad als bron">⊞</button></div>
+<p class="hint">Typ de opties gescheiden door <code>;</code>, of kies met ⊞ een bereik op het blad.</p><p id="dm" class="er"></p>
+<p><button id="dOk" class="pri">Toepassen</button> <button id="dDel">Keuzelijst verwijderen</button> <button class="cl">Sluiten</button></p></div></div>
+<div id="pG"><div class="ph"><b id="gT">Grafiek</b><button class="cl x" title="Sluiten">✕</button></div><div class="pb">
+<label>Type<select id="gType"><option value="kolom">Kolom</option><option value="lijn">Lijn</option><option value="cirkel">Cirkel</option><option value="spreiding">Spreiding</option></select></label>
+<label>Titel<input id="gTi" autocomplete="off"></label>
+<div class="lab">Gegevensbereik</div><div class="rg"><input id="gB" data-pre="1" placeholder="bv. Blad1!A1:C5" autocomplete="off"><button class="pk" title="Kies het bereik op het blad">⊞</button></div>
+<label class="ck"><input type="checkbox" id="gR" checked> Eerste rij bevat reeksnamen</label><label class="ck"><input type="checkbox" id="gK" checked> Eerste kolom bevat categorieën (spreiding: x-waarden)</label>
+<p id="gm" class="er"></p><p><button id="gOk" class="pri">OK</button> <button id="gDel">Grafiek verwijderen</button> <button class="cl">Sluiten</button></p></div></div>
+<div id="pF"><div class="ph"><b>Voorwaardelijke opmaak</b><button class="cl x" title="Sluiten">✕</button></div><div class="pb">
+<div id="fL"><div class="lab">Regels op dit blad</div><div id="fRules"></div><p><button id="fAdd" class="lnk">+ Een regel toevoegen</button></p></div>
+<div id="fE" style="display:none">
+<div class="tabs2"><button id="fT1" class="on">Eén kleur</button><button id="fT2">Kleurenschaal</button></div>
+<div class="lab">Toepassen op bereik</div><div class="rg"><input id="fR" placeholder="bv. A1:A10"><button class="pk" title="Kies het bereik op het blad">⊞</button></div>
+<div id="fOne"><div class="lab">Opmaakregels</div><small>Cellen opmaken als…</small><select id="fOp"></select>
+<input id="fV1" placeholder="Waarde of formule" style="margin-top:6px"><input id="fV2" placeholder="en" style="margin-top:6px">
+<div class="lab">Opmaakstijl</div><div id="fPrev">Standaard</div>
+<div class="stb"><button id="sB" title="Vet"><b>B</b></button><button id="sI" title="Cursief"><i>I</i></button><button id="sU" title="Onderstrepen"><u>U</u></button><button id="sS" title="Doorhalen"><s>S</s></button>
+<span title="Tekstkleur">A <input type="color" id="sFg"><button id="sFgX" title="Geen tekstkleur">✕</button></span><span title="Vulkleur">▮ <input type="color" id="sBg"><button id="sBgX" title="Geen vulkleur">✕</button></span></div></div>
+<div id="fSc" style="display:none"><div class="lab">Minimumpunt (laagste waarde)</div><input type="color" id="cMin">
+<label class="ck"><input type="checkbox" id="cMidOn"> Middelpunt (50e percentiel)</label><input type="color" id="cMid">
+<div class="lab">Maximumpunt (hoogste waarde)</div><input type="color" id="cMax"><div class="lab">Voorbeeld</div><div id="cPrev"></div></div>
+<p id="fm" class="er"></p><p><button id="fCancel">Annuleren</button> <button id="fOk" class="pri">Klaar</button></p></div>
+</div></div>
+</aside>
+
+<!-- ============================================================
+  2. REKENMOTOR (formules + functies)
+  ============================================================ -->
+<script id="engine">
+class Err{constructor(c){this.c=c}}
+let ST={raw:{},st:{}},WB={},SH='',CS='',SHN={},SC=null,NM={},NMN={},V={},busy=new Set(),AST={},SP={},SPN={},AN={};
+const CL=c=>{let s='';for(c++;c>0;c=(c-1)/26|0)s=String.fromCharCode(65+(c-1)%26)+s;return s};
+const CI=s=>[...s].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1;
+const P=s=>{const m=s.match(/^\$?([A-Z]+)\$?(\d+)$/);return[CI(m[1]),+m[2]]};
+const A=v=>Array.isArray(v)?v:[[v]],fl=a=>a.map(A).flat(2).map(x=>{if(x instanceof Err)throw x;return x}),sc=v=>Array.isArray(v)?v[0][0]:v;
+const N=v=>{v=sc(v);if(typeof v=='number')return v;if(typeof v=='boolean')return+v;const x=Number(String(v).replace(',','.'));if(isNaN(x))throw new Err('#WAARDE!');return x};
+const Sx=v=>{v=sc(v);return v==null?'':typeof v=='boolean'?(v?'WAAR':'ONWAAR'):typeof v=='number'?String(+v.toPrecision(15)).replace('.',','):String(v)};
+const Tr=v=>{v=sc(v);if(typeof v=='boolean')return v;if(typeof v=='number')return v!=0;if(/^(true|waar)$/i.test(v))return true;if(/^(false|onwaar)$/i.test(v)||v==='')return false;throw new Err('#WAARDE!')};
+const ns=a=>a.flatMap(v=>Array.isArray(v)?v.flat().map(x=>{if(x instanceof Err)throw x;return x}).filter(x=>typeof x=='number'):[N(v)]);
+const cmpv=(a,b)=>{if(a==='')a=typeof b=='number'?0:typeof b=='boolean'?false:'';if(b==='')b=typeof a=='number'?0:typeof a=='boolean'?false:'';const R=v=>typeof v=='number'?0:typeof v=='string'?1:2;if(R(a)!=R(b))return R(a)-R(b);if(typeof a=='string'){a=a.toLowerCase();b=b.toLowerCase()}return a<b?-1:a>b?1:0};
+const rd=(x,d,f)=>{const m=10**d;return Math.sign(x)*f(+(Math.abs(x)*m).toPrecision(15))/m};
+const crit=c=>{c=Sx(c);const m=c.match(/^(<=|>=|<>|<|>|=)?([\s\S]*)$/),o=m[1]||'=',t=m[2],nv=t!==''&&!isNaN(+t.replace(',','.'))?+t.replace(',','.'):null;
+ return v=>{let r;if(nv!==null&&typeof v=='number')r=v-nv;else if(nv!==null&&o!='='&&o!='<>')return false;else{const x=Sx(v).toLowerCase(),y=t.toLowerCase();if(/[*?]/.test(y)&&(o=='='||o=='<>')){const re=new RegExp('^'+y.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$');return re.test(x)==(o=='=')}r=x<y?-1:x>y?1:0}
+ return{'=':r==0,'<>':r!=0,'<':r<0,'>':r>0,'<=':r<=0,'>=':r>=0}[o]}};
+const sum=l=>l.reduce((x,y)=>x+y,0);
+const F={
+SUM:a=>sum(ns(a)),AVERAGE:a=>{const n=ns(a);if(!n.length)throw new Err('#DEEL/0!');return sum(n)/n.length},
+MIN:a=>{const n=ns(a);return n.length?Math.min(...n):0},MAX:a=>{const n=ns(a);return n.length?Math.max(...n):0},
+MEDIAN:a=>{const n=ns(a).sort((x,y)=>x-y),m=n.length>>1;if(!n.length)throw new Err('#GETAL!');return n.length%2?n[m]:(n[m-1]+n[m])/2},
+COUNT:a=>fl(a).filter(v=>typeof v=='number').length,COUNTA:a=>fl(a).filter(v=>v!=='').length,
+ROUND:a=>rd(N(a[0]),N(a[1]??0),Math.round),ROUNDUP:a=>rd(N(a[0]),N(a[1]??0),Math.ceil),ROUNDDOWN:a=>rd(N(a[0]),N(a[1]??0),Math.floor),
+INT:a=>Math.floor(N(a[0])),ABS:a=>Math.abs(N(a[0])),PI:()=>Math.PI,POWER:a=>N(a[0])**N(a[1]),
+SQRT:a=>{const x=N(a[0]);if(x<0)throw new Err('#GETAL!');return Math.sqrt(x)},
+MOD:a=>{const x=N(a[0]),y=N(a[1]);if(!y)throw new Err('#DEEL/0!');return x-y*Math.floor(x/y)},
+AND:a=>fl(a).filter(v=>v!=='').every(Tr),OR:a=>fl(a).filter(v=>v!=='').some(Tr),NOT:a=>!Tr(a[0]),
+IF:(a,e)=>{const c=e(a[0]);if(!Array.isArray(c))return Tr(c)?(a[1]?e(a[1]):true):(a[2]?e(a[2]):false);const t=a[1]?e(a[1]):true,f=a[2]?e(a[2]):false;return bcast([c,t,f],(x,y,z)=>Tr(x)?y:z)},
+IFERROR:(a,e)=>{try{return e(a[0])}catch(x){if(x instanceof Err)return e(a[1]);throw x}},
+SUMIF:a=>{const r=A(a[0]).flat(),s=A(a[2]||a[0]).flat(),f=crit(a[1]);return r.reduce((t,v,i)=>f(v)&&typeof s[i]=='number'?t+s[i]:t,0)},
+COUNTIF:a=>A(a[0]).flat().filter(crit(a[1])).length,
+AVERAGEIF:a=>{const r=A(a[0]).flat(),s=A(a[2]||a[0]).flat(),f=crit(a[1]),l=r.map((v,i)=>f(v)?s[i]:null).filter(x=>typeof x=='number');if(!l.length)throw new Err('#DEEL/0!');return sum(l)/l.length},
+SUMPRODUCT:a=>{const t=a.map(v=>A(v).flat());return t[0].reduce((s,_,i)=>s+t.reduce((p,l)=>p*(typeof l[i]=='number'?l[i]:0),1),0)},
+VLOOKUP:a=>{const v=sc(a[0]),t=A(a[1]),c=N(a[2])-1,ex=a[3]!==undefined&&!Tr(a[3]);let row;if(ex)row=t.find(r=>cmpv(r[0],v)==0);else for(const r of t){if(cmpv(r[0],v)<=0)row=r;else break}
+ if(!row)throw new Err('#N/B!');if(c<0||c>=row.length)throw new Err('#VERW!');return row[c]},
+INDEX:a=>{const t=A(a[0]);let r=N(a[1]??1),c=a[2]==null?1:N(a[2]);if(a[2]==null&&t.length==1){c=r;r=1}const x=t[r-1]?.[c-1];if(x===undefined)throw new Err('#VERW!');return x},
+MATCH:a=>{const v=sc(a[0]),l=A(a[1]).flat(),ty=a[2]==null?1:N(a[2]);let i=-1;if(ty==0)i=l.findIndex(x=>cmpv(x,v)==0);else l.forEach((x,k)=>{if(cmpv(x,v)<=0)i=k});if(i<0)throw new Err('#N/B!');return i+1},
+LEFT:a=>Sx(a[0]).slice(0,N(a[1]??1)),RIGHT:a=>{const n=N(a[1]??1);return n?Sx(a[0]).slice(-n):''},
+MID:a=>Sx(a[0]).substr(N(a[1])-1,N(a[2])),LEN:a=>Sx(a[0]).length,
+UPPER:a=>Sx(a[0]).toUpperCase(),LOWER:a=>Sx(a[0]).toLowerCase(),
+PROPER:a=>Sx(a[0]).toLowerCase().replace(/(^|[^a-zà-ÿ])([a-zà-ÿ])/g,(m,p,c)=>p+c.toUpperCase()),
+TRIM:a=>Sx(a[0]).trim().replace(/ +/g,' '),
+CONCAT:a=>fl(a).map(Sx).join(''),CONCATENATE:a=>fl(a).map(Sx).join(''),
+TEXTJOIN:a=>{let l=fl(a.slice(2)).map(Sx);if(Tr(a[1]))l=l.filter(x=>x!=='');return l.join(Sx(a[0]))},
+FIND:a=>{const i=Sx(a[1]).indexOf(Sx(a[0]),N(a[2]??1)-1);if(i<0)throw new Err('#WAARDE!');return i+1},
+SEARCH:a=>{const i=Sx(a[1]).toLowerCase().indexOf(Sx(a[0]).toLowerCase(),N(a[2]??1)-1);if(i<0)throw new Err('#WAARDE!');return i+1},
+SUBSTITUTE:a=>{const s=Sx(a[0]),o=Sx(a[1]),w=Sx(a[2]);if(!o)return s;if(a[3]==null)return s.split(o).join(w);let k=0;const n=N(a[3]);return s.split(o).reduce((r,p,i)=>i==0?p:r+(++k==n?w:o)+p,'')},
+REPLACE:a=>{const s=Sx(a[0]),b=N(a[1])-1;return s.slice(0,b)+Sx(a[3])+s.slice(b+N(a[2]))},
+TEXT:a=>{const f=Sx(a[1]),p=/%/.test(f),d=(f.match(/[.,](0+)/)||['',''])[1].length;return(N(a[0])*(p?100:1)).toFixed(d).replace('.',',')+(p?'%':'')},
+VALUE:a=>N(a[0]),REPT:a=>Sx(a[0]).repeat(Math.max(0,N(a[1]))),EXACT:a=>Sx(a[0])===Sx(a[1]),
+ISNUMBER:a=>typeof sc(a[0])=='number',ISTEXT:a=>{const v=sc(a[0]);return typeof v=='string'&&v!==''}
+};
+F.IF.lazy=F.IFERROR.lazy=true;F.LET=F.LAMBDA=()=>{throw new Err('#NAAM?')};
+F.FILTER=a=>{const m=A(a[0]),b=A(a[1]),col=b.length==m.length&&b[0].length==1,row=b.length==1&&b[0].length==m[0].length;if(!col&&!row)throw new Err('#WAARDE!');
+ const o=col?m.filter((_,i)=>Tr(b[i][0])):(k=>m.map(r=>r.filter((_,j)=>k[j])))(b[0].map(Tr));
+ if(!o.length||!o[0].length){if(a[2]!==undefined)return a[2];throw new Err('#CALC!')}return o};
+const rnAll=(f,m)=>{const ks=Object.keys(m).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));if(!ks.length)return f;const al=ks.join('|'),re=new RegExp("(?<![\\w.])(?:'("+al+")'|("+al+"))!",'gi');
+ return f.split(/("(?:[^"]|"")*")/).map((p,i)=>i%2?p:p.replace(re,(s,a,b)=>{const n=m[(a||b).toLowerCase()];return(/^[A-Za-z_][\w.]*$/.test(n)&&!/^[A-Za-z]{1,3}\d+$/.test(n)?n:"'"+n+"'")+'!'})).join('')};
+const ALIAS={SOM:'SUM',GEMIDDELDE:'AVERAGE',ALS:'IF','ALS.FOUT':'IFERROR',AANTAL:'COUNT',AANTALARG:'COUNTA',AFRONDEN:'ROUND','AFRONDEN.NAAR.BOVEN':'ROUNDUP','AFRONDEN.NAAR.BENEDEN':'ROUNDDOWN',GEHEEL:'INT',WORTEL:'SQRT',MACHT:'POWER',REST:'MOD',EN:'AND',OF:'OR',NIET:'NOT','SOM.ALS':'SUMIF','AANTAL.ALS':'COUNTIF','GEMIDDELDE.ALS':'AVERAGEIF','VERT.ZOEKEN':'VLOOKUP',VERGELIJKEN:'MATCH',LINKS:'LEFT',RECHTS:'RIGHT',DEEL:'MID',LENGTE:'LEN',HOOFDLETTERS:'UPPER','KLEINE.LETTERS':'LOWER',BEGINLETTERS:'PROPER','SPATIES.WISSEN':'TRIM','TEKST.SAMENVOEGEN':'CONCAT',SAMENVOEGEN:'CONCATENATE','TEKST.COMBINEREN':'TEXTJOIN','VIND.ALLES':'FIND','VIND.SPEC':'SEARCH',SUBSTITUEREN:'SUBSTITUTE',VERVANGEN:'REPLACE',TEKST:'TEXT',WAARDE:'VALUE',ISGETAL:'ISNUMBER',ISTEKST:'ISTEXT',MEDIAAN:'MEDIAN',HERHALING:'REPT',GELIJK:'EXACT',SOMPRODUCT:'SUMPRODUCT'};
+
+function tokenize(s){const re=/\s*(?:(\d+(?:\.\d+)?(?:e[+-]?\d+)?)|"((?:[^"]|"")*)"|((?:(?:'[^']+'|[a-z_][\w.]*)!)?(?:\$?[a-z]{1,2}\$?\d+(?::\$?[a-z]{1,2}\$?\d+)?|\$?[a-z]{1,2}:\$?[a-z]{1,2}))(?![\w(.])|([a-z][\w.]*)\(|(true|false|waar|onwaar)(?![\w(.])|([a-z_][\w.]*)|(<>|<=|>=|[-+*\/^&=<>%(),;]))/iy,T=[];
+ while(re.lastIndex<s.length){if(!s.slice(re.lastIndex).trim())break;const m=re.exec(s);if(!m)throw new Err('#NAAM?');
+  if(m[1]!=null)T.push({k:'n',v:+m[1]});else if(m[2]!=null)T.push({k:'s',v:m[2].replace(/""/g,'"')});else if(m[3]){const x=m[3],i=x.lastIndexOf('!');T.push({k:'r',v:x.slice(i+1).toUpperCase().replace(/^(\$?[A-Z]+):(\$?[A-Z]+)$/,(q,a,b)=>a+'1:'+b+'40000'),sh:i<0?null:x.slice(0,i).replace(/^'|'$/g,'')})}else if(m[4])T.push({k:'f',v:m[4].toUpperCase()});else if(m[5])T.push({k:'b',v:/^(true|waar)$/i.test(m[5])});else if(m[6])T.push({k:'i',v:m[6].toUpperCase()});else T.push({k:'o',v:m[7]})}
+ return T}
+function parse(s){const T=tokenize(s);let i=0;const ok=v=>T[i]&&T[i].k=='o'&&T[i].v==v,bad=()=>{throw new Err('#NAAM?')};
+ const cmp=()=>{let a=cat();while(T[i]&&T[i].k=='o'&&['=','<>','<','>','<=','>='].includes(T[i].v)){const o=T[i++].v;a={t:'b',o,a,b:cat()}}return a};
+ const cat=()=>{let a=add();while(ok('&')){i++;a={t:'b',o:'&',a,b:add()}}return a};
+ const add=()=>{let a=mul();while(ok('+')||ok('-')){const o=T[i++].v;a={t:'b',o,a,b:mul()}}return a};
+ const mul=()=>{let a=pow();while(ok('*')||ok('/')){const o=T[i++].v;a={t:'b',o,a,b:pow()}}return a};
+ const pow=()=>{let a=un();while(ok('^')){i++;a={t:'b',o:'^',a,b:un()}}return a};
+ const un=()=>{if(ok('-')){i++;return{t:'u',a:un()}}if(ok('+')){i++;return un()}let a=pr();while(ok('%')){i++;a={t:'p',a}}return a};
+ const argl=()=>{const a=[];if(ok(')')){i++;return a}for(;;){a.push(cmp());if(ok(',')||ok(';')){i++;continue}if(ok(')')){i++;break}bad()}return a};
+ const pr=()=>{let a=pr0();while((a.t=='f'||a.t=='call')&&ok('(')){i++;a={t:'call',fn:a,a:argl()}}return a};
+ const pr0=()=>{const t=T[i++];if(!t)bad();if(t.k=='n'||t.k=='s'||t.k=='b')return{t:'v',v:t.v};if(t.k=='r')return{t:'r',v:t.v,sh:t.sh};
+  if(t.k=='f')return{t:'f',n:t.v,a:argl()};if(t.k=='i')return{t:'nm',v:t.v};
+  if(t.k=='o'&&t.v=='('){const a=cmp();if(!ok(')'))bad();i++;return a}bad()};
+ const r=cmp();if(i<T.length)bad();return r}
+const LIFT=new Set('ROUND ROUNDUP ROUNDDOWN INT ABS SQRT POWER MOD LEFT RIGHT MID LEN UPPER LOWER PROPER TRIM VALUE REPT EXACT TEXT SUBSTITUTE REPLACE FIND SEARCH NOT ISNUMBER ISTEXT'.split(' '));
+const dm=(v,f)=>Array.isArray(v)?v.map(r=>r.map(x=>x instanceof Err?x:f(x))):f(v);
+const bcast=(args,f)=>{const L=args.map(A),h=Math.max(...L.map(x=>x.length)),w=Math.max(...L.map(x=>x[0].length)),o=[];
+ for(let r=0;r<h;r++){const q=[];for(let c=0;c<w;c++){const xs=L.map(x=>x[x.length==1?0:r]?.[x[0].length==1?0:c]);let v;
+  if(xs.some(x=>x===undefined))v=new Err('#N/B!');else if(xs.some(x=>x instanceof Err))v=xs.find(x=>x instanceof Err);else try{v=f(...xs)}catch(e){if(e instanceof Err)v=e;else throw e}q.push(v)}o.push(q)}return o};
+const bin=(o,a,b)=>Array.isArray(a)||Array.isArray(b)?bcast([a,b],(x,y)=>bin1(o,x,y)):bin1(o,a,b);
+const bin1=(o,a,b)=>{a=sc(a);b=sc(b);switch(o){case'+':return N(a)+N(b);case'-':return N(a)-N(b);case'*':return N(a)*N(b);case'/':{const d=N(b);if(!d)throw new Err('#DEEL/0!');return N(a)/d}case'^':return N(a)**N(b);case'&':return Sx(a)+Sx(b);
+ default:{const c=cmpv(a,b);return{'=':c==0,'<>':c!=0,'<':c<0,'>':c>0,'<=':c<=0,'>=':c>=0}[o]}}};
+const lit=raw=>{const t=raw.trim();if(/^(true|waar)$/i.test(t))return true;if(/^(false|onwaar)$/i.test(t))return false;if(/^-?\d+([.,]\d+)?$/.test(t))return parseFloat(t.replace(',','.'));if(/^-?\d+([.,]\d+)?%$/.test(t))return parseFloat(t.replace(',','.'))/100;return raw};
+class Lam{constructor(p,b,s){this.p=p;this.b=b;this.s=s}}
+const lookup=nm=>{for(let s=SC;s;s=s.p)if(nm in s.v)return s.v[nm];const d=NM[nm];if(d!==undefined){const x=AST['#'+d]||(AST['#'+d]=parse(d)),o=SC;SC=null;try{return ev(x)}finally{SC=o}}};
+const evLet=a=>{if(a.length<3||a.length%2==0)throw new Err('#WAARDE!');const o=SC;SC={v:{},p:o};try{for(let i=0;i<a.length-1;i+=2){if(a[i].t!='nm')throw new Err('#NAAM?');SC.v[a[i].v]=ev(a[i+1])}return ev(a[a.length-1])}finally{SC=o}};
+const mkLam=a=>{if(!a.length)throw new Err('#WAARDE!');return new Lam(a.slice(0,-1).map(x=>{if(x.t!='nm')throw new Err('#WAARDE!');return x.v}),a[a.length-1],SC)};
+const callL=(l,args)=>{if(args.length!=l.p.length)throw new Err('#WAARDE!');const o=SC;SC={v:{},p:l.s};l.p.forEach((p,i)=>SC.v[p]=args[i]);try{return ev(l.b)}finally{SC=o}};
+const spill=(id,v)=>{if(!Array.isArray(v))return v;if(v.length==1&&v[0].length==1)return v[0][0];const[c,r]=P(id),h=v.length,w=v[0].length;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if((x||y)&&(WB[CS].raw[CL(c+x)+(r+y)]??'')!=='')return new Err('#OVERLOOP!');
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(x||y)SPN[CS+'!'+CL(c+x)+(r+y)]=v[y][x];AN[CS+'!'+id]=CL(c)+r+':'+CL(c+w-1)+(r+h-1);return v[0][0]};
+function recalc(){SP={};let prev='{}';for(let k=0;k<6;k++){V={};busy.clear();SPN={};AN={};for(const sh in WB)for(const id in WB[sh].raw)if(WB[sh].raw[id][0]=='=')cellv(id,sh);const s=JSON.stringify(SPN);SP=SPN;if(s==prev)break;prev=s}}
+const cellv=(id,sh=CS)=>{const k=sh+'!'+id;if(k in V)return V[k];if(busy.has(k))return new Err('#VERW!');busy.add(k);const o=CS,oS=SC;CS=sh;SC=null;let v;
+ try{const raw=WB[sh]?.raw[id]??'';v=raw[0]=='='?spill(id,ev(AST[raw]||(AST[raw]=parse(raw.slice(1))))):raw===''&&k in SP?SP[k]:lit(raw)}catch(e){if(e instanceof RangeError)v=new Err('#NUM!');else if(e instanceof Err)v=e;else v=new Err('#WAARDE!')}
+ CS=o;SC=oS;if(v instanceof Lam)v=new Err('#CALC!');busy.delete(k);return V[k]=v};
+const g=(id,sh)=>{const v=cellv(id,sh);if(v instanceof Err)throw v;return v};
+const rng=(a,b,sh)=>{const[c1,r1]=P(a),[c2,r2]=P(b),W=WB[sh].raw,hs=Object.keys(SP).length>0,o=[],cl=[];for(let c=Math.min(c1,c2);c<=Math.max(c1,c2);c++)cl.push(CL(c));
+ for(let r=Math.min(r1,r2);r<=Math.max(r1,r2);r++){const w=[];for(const L of cl){const id=L+r;w.push(id in W||(hs&&(sh+'!'+id) in SP)?g(id,sh):'')}o.push(w)}return o};
+function ev(n){switch(n.t){case'v':return n.v;
+ case'r':{const sh=n.sh?SHN[n.sh.toLowerCase()]:CS;if(!sh)throw new Err('#VERW!');const q=n.v.split(':');if(q.length==1){const[c,r]=P(q[0]);return g(CL(c)+r,sh)}return rng(q[0],q[1],sh)}
+ case'u':return dm(ev(n.a),x=>-N(x));case'p':return dm(ev(n.a),x=>N(x)/100);case'b':return bin(n.o,ev(n.a),ev(n.b));
+ case'nm':{const v=lookup(n.v);if(v===undefined)throw new Err('#NAAM?');return v}case'call':{const fv=ev(n.fn);if(!(fv instanceof Lam))throw new Err('#WAARDE!');return callL(fv,n.a.map(x=>ev(x)))}
+ case'f':{const k=ALIAS[n.n]||n.n;if(k=='LET')return evLet(n.a);if(k=='LAMBDA')return mkLam(n.a);const lv=lookup(n.n);if(lv instanceof Lam)return callL(lv,n.a.map(x=>ev(x)));const f=F[k];if(!f)throw new Err('#NAAM?');if(f.lazy)return f(n.a,ev);const a=n.a.map(x=>ev(x));return LIFT.has(k)&&a.some(Array.isArray)?bcast(a,(...x)=>f(x)):f(a)}}}
+const shift=(raw,dc,dr)=>raw[0]!='='?raw:raw.split(/("(?:[^"]|"")*"|'[^']*')/).map((p,i)=>i%2?p:p.replace(/(?<![\w.$])(\$?)([A-Za-z]{1,2})(\$?)(\d+)(?![\w(])/g,(m,a,c,b,r)=>{c=c.toUpperCase();return(a?'$'+c:CL(Math.max(0,CI(c)+dc)))+(b?'$'+r:Math.max(1,+r+dr))})).join('');
+const fmtN=(v,s)=>{let d=s.d,x=v;if(s.f=='%'){x=v*100;d??=0}if(d==null)return String(+v.toPrecision(10)).replace('.',',');
+ const t=x.toLocaleString('nl-BE',{minimumFractionDigits:d,maximumFractionDigits:d});return s.f=='€'?'€ '+t:s.f=='%'?t+'%':t};
+const disp=id=>{const v=cellv(id,SH),s=ST.st[id]||{};if(v instanceof Err)return v.c;if(typeof v=='number')return fmtN(v,s);if(typeof v=='boolean')return v?'WAAR':'ONWAAR';return v};
+</script>
+
+<!-- ============================================================
+  3. INTERFACE, INLEVEREN EN VERBETEREN
+  ============================================================ -->
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='xt:'+CONFIG.id;
+let R=40000,C=26,TN={},ORIG=null,BL=[],LK={},LOCK=new Set(),CODE='',INFO={},cur={c:0,r:1},anc={c:0,r:1};
+function decX(s){s=String(s).replace(/\s+/g,'');let n=0;const m=s.match(/^XT2:(\d+):/);if(m){n=+m[1];s=s.slice(m[0].length);if(s.length<n)return{err:`De code is onvolledig: ${s.length} van ${n} tekens ontvangen. Kopieer ze opnieuw volledig, of gebruik het codebestand.`}}
+ try{const o=JSON.parse(decodeURIComponent(escape(atob(n?s.slice(0,n):s))));if(o&&Array.isArray(o.bladen)&&o.bladen.length)return{o}}catch(e){}return{err:'Deze code is ongeldig of onvolledig. Kopieer ze opnieuw volledig, of gebruik het codebestand.'}}
+const dec=s=>decX(s).o||null;
+function setBL(o){BL=JSON.parse(JSON.stringify(o.bladen));R=o.rijen||CONFIG.rijen||40000;C=o.kolommen||CONFIG.kolommen||26;TN={...(o.namen||{})}}
+function tpl(){WB={};LK={};SHN={};NM={};NMN={};for(const n in TN){NM[n.toUpperCase()]=String(TN[n]).replace(/^=/,'');NMN[n.toUpperCase()]=n}for(const b of BL){const s=WB[b.naam]={raw:{},st:{},ctl:[],merges:[],cf:(b.opmaak||[]).map((r,i)=>({...JSON.parse(JSON.stringify(r)),id:'t'+i,tpl:1})),charts:JSON.parse(JSON.stringify(b.grafieken||[]))},L=LK[b.naam]=new Set();SHN[b.naam.toLowerCase()]=b.naam;for(const x of b.lijsten||[]){const g=rref(x.ref);if(g)s.ctl.push({k:'dd',...g,src:x.bron,t:1})}for(const x of b.vakjes||[]){const g=rref(x);if(g)s.ctl.push({k:'cb',...g,t:1})}for(const x of b.samenvoegen||[]){const g=rref(x);if(g)s.merges.push({...g,t:1})}
+ for(const[id,v]of Object.entries(b.template||{})){const o=v!==null&&typeof v=='object'?v:{v};if(o.v!=null&&o.v!=='')s.raw[id]=String(o.v);const t={};if(o.b)t.b=1;if(o.d!=null)t.d=o.d;if(o.f)t.f=o.f;if(o.bg)t.bg=o.bg;if(o.fg)t.fg=o.fg;if(o.al)t.al=o.al;if(Object.keys(t).length)s.st[id]=t;if(o.lock||(b.vergrendel&&o.v!=null&&o.v!==''))L.add(id)}}}
+const first=()=>(BL.find(b=>!b.verborgen)||BL[0]).naam;
+function tabs(){$('#tabs').innerHTML=BL.filter(b=>!b.verborgen).map(b=>`<button data-n="${esc(b.naam)}"${b.naam==SH?' class=on':''}>${esc(b.naam)}</button>`).join('')}
+function use(n){SH=n;ST=WB[n];LOCK=LK[n];cur={c:0,r:1};anc={c:0,r:1};$('#wrap').scrollTop=0;$('#wrap').scrollLeft=0;build();render();updSel();tabs()}
+const exp=()=>{const o={v:3,code:CODE,info:INFO,bl:BL,tn:TN,rc:[R,C],names:{},sheets:{}};for(const u in NM)if(!Object.keys(TN).some(k=>k.toUpperCase()==u))o.names[NMN[u]]=NM[u];for(const n in WB){const s=o.sheets[n]={raw:{},st:{},ctl:WB[n].ctl,merges:WB[n].merges,cf:WB[n].cf,charts:WB[n].charts};for(const k of['raw','st'])for(const[id,v]of Object.entries(WB[n][k]))if(!LK[n].has(id))s[k][id]=v}return o};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(exp()))}catch(e){}};
+function restore(o){for(const[k,v]of Object.entries(o.names||{})){NM[k.toUpperCase()]=v;NMN[k.toUpperCase()]=k}for(const n in WB){const s=o.sheets?.[n];if(!s)continue;if(s.ctl)WB[n].ctl=s.ctl;if(s.charts)WB[n].charts=s.charts;if(s.merges)WB[n].merges=s.merges;if(s.cf)WB[n].cf=s.cf;for(const k of['raw','st']){for(const id of Object.keys(WB[n][k]))if(!LK[n].has(id))delete WB[n][k][id];for(const[id,v]of Object.entries(s[k]||{}))if(!LK[n].has(id))WB[n][k][id]=v}}}
+const setRaw=(id,v)=>{if(v==='')delete ST.raw[id];else ST.raw[id]=v;save()};
+
+let RH=24,F0=1,F1=0,K0=0,K1=-1,CX=[],tick=0,meas=0;
+const colW=c=>(BL.find(b=>b.naam==SH)?.kolomBreedte||{})[CL(c)]||90;
+const tmpl=x=>{const t=document.createElement('template');t.innerHTML=x;return t.content.firstElementChild};
+const mkCell=(c,r)=>{const id=CL(c)+r,l=LOCK.has(id);return tmpl(`<td data-id="${id}" data-c="${c}" data-r="${r}"${l?' class=lock':''}><input data-id="${id}" autocomplete=off spellcheck=false${l?' readonly':''}></td>`)};
+const spcCell=n=>tmpl(`<td class="spc" colspan="${n}"></td>`);
+function fitRow(tr,r){let o=tr._k;tr.querySelectorAll('td.spc').forEach(x=>x.remove());
+ if(o&&(o[1]<K0||o[0]>K1)){tr.querySelectorAll('td[data-id]').forEach(x=>x.remove());o=null}
+ if(o){tr.querySelectorAll('td[data-id]').forEach(x=>{const c=+x.dataset.c;if(c<K0||c>K1)x.remove()});const f=tr.querySelector('td[data-id]');
+  for(let c=K0;c<o[0];c++)tr.insertBefore(mkCell(c,r),f);for(let c=o[1]+1;c<=K1;c++)tr.appendChild(mkCell(c,r))}
+ else for(let c=K0;c<=K1;c++)tr.appendChild(mkCell(c,r));
+ if(K0>0)tr.insertBefore(spcCell(K0),tr.children[1]);if(K1<C-1)tr.appendChild(spcCell(C-1-K1));tr._k=[K0,K1]}
+const mkRow=r=>{const tr=tmpl(`<tr data-r="${r}"><th class=r>${r}</th></tr>`);fitRow(tr,r);return tr};
+const spc=n=>tmpl(`<tr class="sp"><td colspan="${C+1}" style="height:${n*RH}px"></td></tr>`);
+const actRow=()=>{const a=document.activeElement,t=a&&a.closest&&a.closest('#wrap tbody tr[data-r]');return t?+t.dataset.r:0};
+const actCol=()=>{const a=document.activeElement,t=a&&a.closest&&a.closest('#wrap tbody td[data-c]');return t?+t.dataset.c:-1};
+function head(){let x='<th class=r></th>';if(K0>0)x+=`<th class="spc" colspan="${K0}"></th>`;for(let c=K0;c<=K1;c++)x+=`<th>${CL(c)}</th>`;if(K1<C-1)x+=`<th class="spc" colspan="${C-1-K1}"></th>`;$('#wrap thead tr').innerHTML=x}
+function build(){CX=[];let x=0;for(let c=0;c<C;c++){CX.push(x);x+=colW(c)}CX.push(x);
+ $('#wrap').innerHTML=`<table style="width:${56+x}px"><colgroup><col style="width:56px">${Array.from({length:C},(_,c)=>`<col style="width:${colW(c)}px">`).join('')}</colgroup><thead><tr></tr></thead><tbody></tbody></table>`;
+ F0=1;F1=0;K0=0;K1=-1;rows(true)}
+function kwin(){const w=$('#wrap'),l=w.scrollLeft,r=l+Math.max(0,w.clientWidth-56);let a=0;while(a<C-1&&CX[a+1]<=l)a++;let b=a;while(b<C-1&&CX[b+1]<r)b++;return[a,b]}
+function rows(force){const w=$('#wrap'),body=w.querySelector('tbody');if(!body)return false;
+ const t=w.scrollTop,v1=Math.max(1,Math.floor(t/RH)+1),v2=Math.min(R,Math.ceil((t+w.clientHeight)/RH)),[ka,kb]=kwin(),ac=actCol();
+ const ch=force||K1<K0||ka<K0+(K0>0?3:0)||kb>K1-(K1<C-1?3:0)||(ac>=0&&(ac<K0||ac>K1)),rh=force||!(F1>=F0&&v1>=F0+(F0>1?5:0)&&v2<=F1-(F1<R?5:0));
+ if(!ch&&!rh)return false;
+ if(ch){K0=Math.max(0,ka-5);K1=Math.min(C-1,kb+5);if(ac>=0){K0=Math.min(K0,ac);K1=Math.max(K1,ac)}head();body.querySelectorAll('tr[data-r]').forEach(tr=>fitRow(tr,+tr.dataset.r))}
+ if(rh){const a=Math.max(1,v1-40),b=Math.min(R,Math.max(v2,v1)+40),keep=actRow(),want=[];for(let r=a;r<=b;r++)want.push(r);if(keep&&(keep<a||keep>b)){want.push(keep);want.sort((x,y)=>x-y)}
+  const ws=new Set(want),have=new Map();body.querySelectorAll('tr.sp').forEach(x=>x.remove());
+  body.querySelectorAll('tr[data-r]').forEach(tr=>{const r=+tr.dataset.r;if(ws.has(r))have.set(r,tr);else tr.remove()});
+  let cu=body.firstChild,prev=0;const put=n=>{if(n===cu)cu=cu.nextSibling;else body.insertBefore(n,cu)};
+  for(const r of want){if(r-prev>1)put(spc(r-prev-1));put(have.get(r)||mkRow(r));prev=r}
+  if(R>prev)put(spc(R-prev));F0=a;F1=b;
+  if(!meas){const tr=body.querySelector('tr[data-r]'),hh=tr?tr.getBoundingClientRect().height:0;if(hh>0){meas=1;if(Math.abs(hh-RH)>.01){RH=hh;return rows(true)}}}}
+ return true}
+function sync(force){if(rows(force)){paint();updSel();markPt()}}
+function rref(r){const m=String(r).match(/^(?:'?[^'!]+'?!)?\$?([A-Za-z]+)\$?(\d+)(?::\$?([A-Za-z]+)\$?(\d+))?$/);if(!m)return null;const a=CI(m[1].toUpperCase()),b=m[3]?CI(m[3].toUpperCase()):a,t=+m[2],d=m[4]?+m[4]:t;return{c1:Math.min(a,b),c2:Math.max(a,b),r1:Math.min(t,d),r2:Math.max(t,d)}}
+function ctlAt(id){const[c,r]=P(id);let o=null;for(const x of WB[SH]?.ctl||[])if(c>=x.c1&&c<=x.c2&&r>=x.r1&&r<=x.r2){o=o||{};if(x.k=='cb')o.cb=1;else o.dd=x.src}return o}
+function ddOpts(d){if(Array.isArray(d))return d;d=String(d);if(d[0]=='='){const o=CS;CS=SH;try{return fl([ev(parse(d.slice(1)))]).map(Sx).filter(x=>x!=='')}catch(e){return[]}finally{CS=o}}return d.split(/[;,]/).map(x=>x.trim()).filter(Boolean)}
+const msg=t=>{$('#ins').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$('#ins').textContent=CONFIG.instructie||'',4000)};
+function commit(id,v){const k=ctlAt(id);if(k&&k.dd!==undefined&&v!==''&&v[0]!='='&&!ddOpts(k.dd).some(o=>o.toLowerCase()==v.trim().toLowerCase())){msg('Kies een waarde uit de lijst.');return false}setRaw(id,v);return true}
+const mergeAt=(c,r)=>(WB[SH]?.merges||[]).find(m=>c>=m.c1&&c<=m.c2&&r>=m.r1&&r<=m.r2);
+const dark=c=>{const m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c||'');return!!m&&(.299*parseInt(m[1],16)+.587*parseInt(m[2],16)+.114*parseInt(m[3],16))<140};
+const ALN={l:'left',c:'center',r:'right'};
+const CF_OPS=[['nonblank','Is niet leeg'],['blank','Is leeg'],['contains','Tekst bevat'],['ncontains','Tekst bevat niet'],['starts','Tekst begint met'],['ends','Tekst eindigt op'],['exact','Tekst is exact'],['gt','Groter dan'],['ge','Groter dan of gelijk aan'],['lt','Kleiner dan'],['le','Kleiner dan of gelijk aan'],['eq','Is gelijk aan'],['ne','Is niet gelijk aan'],['btw','Is tussen'],['nbtw','Is niet tussen'],['formula','Aangepaste formule is']];
+const cfRects=ref=>String(ref||'').split(',').map(x=>rref(x.trim())).filter(Boolean);
+function cfPrep(){return(WB[SH]?.cf||[]).map(r=>{const rects=cfRects(r.ref);let mm=null;
+ if(r.t=='scale'){const v=[];for(const id in ST.raw){const[c,rw]=P(id);if(rects.some(g=>c>=g.c1&&c<=g.c2&&rw>=g.r1&&rw<=g.r2)){const x=cellv(id,SH);if(typeof x=='number')v.push(x)}}
+  if(v.length){v.sort((a,b)=>a-b);const n=v.length-1;mm={min:v[0],max:v[n],mid:(v[Math.floor(n/2)]+v[Math.ceil(n/2)])/2}}}
+ return{...r,rects,mm,c0:rects[0]?rects[0].c1:0,r0:rects[0]?rects[0].r1:1}})}
+function cfVal(e,dc,dr){e=String(e??'').trim();if(e[0]=='='){try{const o=CS;CS=SH;try{return sc(ev(parse((dc||dr?shift(e,dc,dr):e).slice(1))))}finally{CS=o}}catch(_){return undefined}}if(e==='')return'';const n=+e.replace(',','.');return isNaN(n)?e:n}
+function cfMatch(r,id,v,c,rw){const dc=c-r.c0,dr=rw-r.r0,raw=ST.raw[id]??'',blank=(v===''||v==null)&&raw==='',s=Sx(v).toLowerCase(),x=cfVal(r.v1,dc,dr),y=cfVal(r.v2,dc,dr),xs=Sx(x).toLowerCase();
+ switch(r.op){case'blank':return blank;case'nonblank':return!blank;case'contains':return s.includes(xs);case'ncontains':return!s.includes(xs);case'starts':return s.startsWith(xs);case'ends':return s.endsWith(xs);case'exact':return s==xs;
+  case'formula':{try{const o=CS;CS=SH;try{return Tr(ev(parse(shift(String(r.v1),dc,dr).slice(1))))}finally{CS=o}}catch(_){return false}}}
+ const nv=typeof v=='number',cmp=(a,b)=>typeof a=='number'&&typeof b=='number'?a-b:String(a).toLowerCase()<String(b).toLowerCase()?-1:String(a).toLowerCase()>String(b).toLowerCase()?1:0;
+ switch(r.op){case'gt':return nv&&typeof x=='number'&&v>x;case'ge':return nv&&typeof x=='number'&&v>=x;case'lt':return nv&&typeof x=='number'&&v<x;case'le':return nv&&typeof x=='number'&&v<=x;
+  case'eq':return!blank&&cmp(v,x)==0;case'ne':return cmp(v,x)!=0;
+  case'btw':case'nbtw':{const t=nv&&typeof x=='number'&&typeof y=='number'&&v>=Math.min(x,y)&&v<=Math.max(x,y);return r.op=='btw'?t:nv&&!t}}return false}
+function cfLerp(r,v){const{min,max,mid}=r.mm,k=r.sc,hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));let a,b,t;
+ if(k.mid){if(v<=mid){a=k.min;b=k.mid;t=mid==min?1:(v-min)/(mid-min)}else{a=k.mid;b=k.max;t=max==mid?1:(v-mid)/(max-mid)}}else{a=k.min;b=k.max;t=max==min?1:(v-min)/(max-min)}
+ const A=hx(a),B=hx(b);t=Math.max(0,Math.min(1,t));return'#'+A.map((x,i)=>Math.round(x+(B[i]-x)*t).toString(16).padStart(2,'0')).join('')}
+function cfStyle(R,id,v,c,rw){const o={};for(const r of R){if(!r.rects.some(g=>c>=g.c1&&c<=g.c2&&rw>=g.r1&&rw<=g.r2))continue;
+ if(r.t=='scale'){if(r.mm&&typeof v=='number'&&o.bg===undefined)o.bg=cfLerp(r,v)}else if(cfMatch(r,id,v,c,rw))for(const k in r.st||{})if(r.st[k]&&o[k]===undefined)o[k]=r.st[k]}return o}
+function paint(){let pe=null;const CFR=cfPrep();document.querySelectorAll('#wrap tbody input').forEach(i=>{try{
+ const id=i.dataset.id,s=ST.st[id]||{},k=ctlAt(id),cb=!!(k&&k.cb),td=i.parentElement,v=disp(id),cf=CFR.length?cfStyle(CFR,id,V[SH+'!'+id],+td.dataset.c,+td.dataset.r):{},bg=cf.bg||s.bg,fg=cf.fg||s.fg||(bg&&dark(bg)?'#ffffff':'');
+ if(i!==document.activeElement||cb)i.value=cb?(V[SH+'!'+id]===true?'☑':'☐'):v;
+ const mg=mergeAt(+td.dataset.c,+td.dataset.r),an=mg&&mg.c1==+td.dataset.c&&mg.r1==+td.dataset.r;td.classList.toggle('mc',!!mg&&!an);td.classList.toggle('mm',!!an);
+ if(an){let w=0;for(let c=mg.c1;c<=mg.c2;c++)w+=colW(c);i.style.width=w+'px';i.style.height=(mg.r2-mg.r1+1)*RH+'px'}else{i.style.width='';i.style.height=''}
+ i.readOnly=LOCK.has(id)||cb;td.classList.toggle('cb',cb);td.classList.toggle('dd',!!(k&&k.dd!==undefined));
+ i.style.fontWeight=(s.b||cf.b)?700:400;i.style.fontStyle=cf.i?'italic':'';i.style.textDecoration=[cf.u?'underline':'',cf.s?'line-through':''].join(' ').trim();i.style.background=bg||'';i.style.color=fg;i.style.textAlign=s.al?ALN[s.al]:cb?'center':typeof V[SH+'!'+id]=='number'?'right':'left'}catch(e){pe=pe||e}});if(pe)throw pe}
+const showErr=t=>{const e=$('#err');e.textContent=t+' (klik om te sluiten)';e.style.display='block'};
+const fatal=(t,e)=>{console.error(e);showErr(t+': '+(e&&e.message||e))};
+window.addEventListener('error',e=>showErr('Fout: '+e.message));
+function render(){try{recalc()}catch(e){fatal('Fout bij het rekenen',e)}try{paint()}catch(e){fatal('Fout bij het tekenen',e)}try{drawCharts()}catch(e){fatal('Fout bij de grafieken',e)}}
+const rc=()=>({c1:Math.min(anc.c,cur.c),c2:Math.max(anc.c,cur.c),r1:Math.min(anc.r,cur.r),r2:Math.max(anc.r,cur.r)});
+function updSel(){const q=rc();document.querySelectorAll('#wrap tbody td[data-id]').forEach(t=>{const c=+t.dataset.c,r=+t.dataset.r;t.classList.toggle('sel',c>=q.c1&&c<=q.c2&&r>=q.r1&&r<=q.r2);t.classList.toggle('act',c==anc.c&&r==anc.r)});
+ $('#nb').value=CL(q.c1)+q.r1+(q.c1==q.c2&&q.r1==q.r2?'':':'+CL(q.c2)+q.r2);if(PICK&&PICK.el.isConnected)PICK.el.value=selText(PICK.abs,PICK.pre)}
+function markPt(){document.querySelectorAll('#wrap tbody td[data-id]').forEach(t=>{const c=+t.dataset.c,r=+t.dataset.r;t.classList.toggle('pt',!!ptR&&c>=ptR.c1&&c<=ptR.c2&&r>=ptR.r1&&r<=ptR.r2)})}
+function show(r,c){const w=$('#wrap'),H0=w.querySelector('thead')?.offsetHeight||24;if(r){const top=(r-1)*RH;if(top<w.scrollTop)w.scrollTop=top;else if(top+RH>w.scrollTop+w.clientHeight-H0)w.scrollTop=top+RH-w.clientHeight+H0}
+ if(c!=null&&CX[c]!==undefined){const l=CX[c],cw=colW(c),vw=w.clientWidth-56;if(l<w.scrollLeft)w.scrollLeft=l;else if(l+cw>w.scrollLeft+vw)w.scrollLeft=l+cw-vw}sync()}
+const focusCell=(c,r)=>{const m=mergeAt(c,r);if(m){c=m.c1;r=m.r1}show(r,c);const i=$(`input[data-id="${CL(c)}${r}"]`);i&&i.focus()};
+const mv=(c,r)=>focusCell(Math.max(0,Math.min(C-1,c)),Math.max(1,Math.min(R,r)));
+function fill(k){const q=rc(),d=k=='d';let n=0;
+ if(d){const single=q.r1==q.r2,sr=single?q.r1-1:q.r1;if(sr<1)return;for(let c=q.c1;c<=q.c2;c++)for(let r=single?q.r1:q.r1+1;r<=q.r2;r++)cp(CL(c)+sr,CL(c)+r,0,r-sr)}
+ else{const single=q.c1==q.c2,sc_=single?q.c1-1:q.c1;if(sc_<0)return;for(let r=q.r1;r<=q.r2;r++)for(let c=single?q.c1:q.c1+1;c<=q.c2;c++)cp(CL(sc_)+r,CL(c)+r,c-sc_,0)}
+ save();render()}
+function cp(from,to,dc,dr){if(LOCK.has(to))return;const v=ST.raw[from];if(v==null)delete ST.raw[to];else ST.raw[to]=shift(v,dc,dr);if(ST.st[from])ST.st[to]={...ST.st[from]};else delete ST.st[to]}
+function sty(fn){const q=rc();for(let r=q.r1;r<=q.r2;r++)for(let c=q.c1;c<=q.c2;c++){const id=CL(c)+r;if(LOCK.has(id))continue;fn(ST.st[id]=ST.st[id]||{})}save();render()}
+
+const wrap=$('#wrap'),fx=$('#fx');
+wrap.addEventListener('scroll',()=>{if(!tick){tick=1;requestAnimationFrame(()=>{tick=0;sync()})}});
+
+/* ---------- autocomplete van functienamen ---------- */
+// CONFIG.functieNamen: "nl" (standaard), "en" of "beide"
+const ACN=(()=>{const m=CONFIG.functieNamen||'nl',en=Object.keys(F),al=Object.keys(ALIAS),de=new Set(Object.values(ALIAS));
+ return(m=='en'?en:m=='nl'?[...al,...en.filter(x=>!de.has(x))]:[...new Set([...al,...en])]).sort()})();
+const ac=$('#ac');let acL=[],acI=0,acS=0;
+function acHide(){ac.style.display='none';acL=[]}
+function acDraw(){ac.innerHTML=acL.map((n,k)=>`<div data-n="${n}"${k==acI?' class=on':''}>${n}</div>`).join('');ac.children[acI].scrollIntoView({block:'nearest'})}
+function acUpd(i){const v=i.value,p=i.selectionStart;if(v[0]!='='||p!=i.selectionEnd)return acHide();
+ const b=v.slice(0,p),m=b.match(/[A-Za-z][\w.]*$/);if(!m||(b.match(/"/g)||[]).length%2)return acHide();
+ const pre=b.slice(0,m.index).trimEnd();if(pre!=='='&&!/[(,;+\-*\/^&<>=]$/.test(pre))return acHide();
+ const t=m[0].toUpperCase();acL=[...ACN,...Object.values(NMN)].filter(n=>n.toUpperCase().startsWith(t)).sort();if(!acL.length||(acL.length==1&&acL[0]==t))return acHide();
+ acS=m.index;acI=0;const r=i.getBoundingClientRect();ac.style.left=r.left+'px';ac.style.top=r.bottom+'px';ac.style.display='block';acDraw()}
+function acPick(i,n){const v=i.value,p=i.selectionStart;const u=NM[n.toUpperCase()],pa=u!==undefined&&!/^LAMBDA\(/i.test(u)?'':'(';i.value=v.slice(0,acS)+n+pa+v.slice(p);const q=acS+n.length+pa.length;i.setSelectionRange(q,q);fx.value=i.value;i.dataset.edit=1;acHide()}
+ac.addEventListener('mousedown',e=>{e.preventDefault();const d=e.target.closest('div[data-n]');if(d)acPick(document.activeElement,d.dataset.n)});
+
+/* ---------- celverwijzing kiezen met klik of slepen (na =, (, ; , + enz.) ---------- */
+let pt=null,drag=null,ptR=null;
+const clrPt=()=>{pt=null;ptR=null;markPt()};
+function canPt(i){if(!i||i.tagName!='INPUT'||!i.dataset.edit||i.value[0]!='=')return false;const p=i.selectionStart;if(p!=i.selectionEnd)return false;
+ if(pt&&pt.id==i.dataset.id&&p==pt.end)return true;const b=i.value.slice(0,p).trimEnd();return(b=='='||/[(,;+\-*\/^&<>=]$/.test(b))&&(b.match(/"/g)||[]).length%2==0}
+function putRef(i,a,b){const[c1,r1]=P(a),[c2,r2]=P(b||a),t=b&&a!=b?CL(Math.min(c1,c2))+Math.min(r1,r2)+':'+CL(Math.max(c1,c2))+Math.max(r1,r2):a;
+ const v=i.value,p=i.selectionStart,s=pt&&pt.id==i.dataset.id&&p==pt.end?pt.start:p,e=s+t.length;
+ i.value=v.slice(0,s)+t+v.slice(p);i.setSelectionRange(e,e);pt={id:i.dataset.id,start:s,end:e};fx.value=i.value;acHide();
+ ptR={c1:Math.min(c1,c2),c2:Math.max(c1,c2),r1:Math.min(r1,r2),r2:Math.max(r1,r2)};markPt()}
+let sd=false,px=0,py=0,at=null,cdrag=null;
+function extendTo(t){if(!t||!t.dataset||!t.dataset.id)return;const a=document.activeElement;if(drag){if(canPt(a))putRef(a,drag,t.dataset.id)}else if(sd){const c=+t.dataset.c,r=+t.dataset.r;if(c!=cur.c||r!=cur.r){cur={c,r};updSel()}}}
+wrap.addEventListener('mouseover',e=>{if(!drag&&!sd)return;if(!(e.buttons&1)){drag=null;sd=false;stopEdge();return}extendTo(e.target.closest('td'))});
+function edge(){const w=$('#wrap'),r=w.getBoundingClientRect();let dx=0,dy=0;if(py>r.bottom-24)dy=30;else if(py<r.top+48)dy=-30;if(px>r.right-24)dx=40;else if(px<r.left+80)dx=-40;
+ if(dx||dy){w.scrollTop+=dy;w.scrollLeft+=dx;sync();const el=document.elementFromPoint&&document.elementFromPoint(px,py);extendTo(el&&el.closest&&el.closest('td'))}}
+const startEdge=()=>{stopEdge();at=setInterval(edge,60)},stopEdge=()=>{clearInterval(at);at=null};
+document.addEventListener('mousemove',e=>{px=e.clientX;py=e.clientY;if(cdrag){cdrag.d.style.left=Math.max(56,cdrag.l+e.clientX-cdrag.x)+'px';cdrag.d.style.top=Math.max(24,cdrag.t+e.clientY-cdrag.y)+'px'}});
+document.addEventListener('mouseup',()=>{drag=null;sd=false;stopEdge();cdrag=null;document.querySelectorAll('.chart').forEach(chSave)});
+wrap.addEventListener('focusin',e=>{const i=e.target;if(i.tagName!='INPUT')return;const[c,r]=P(i.dataset.id);cur={c,r};anc={c,r};delete i.dataset.edit;const raw=ST.raw[i.dataset.id]??'',kk=ctlAt(i.dataset.id);if(!(kk&&kk.cb))i.value=raw;fx.value=raw;i.select();updSel()});
+wrap.addEventListener('focusout',e=>{const i=e.target;if(i.tagName!='INPUT')return;acHide();clrPt();delete i.dataset.edit;const id=i.dataset.id;if(!i.readOnly&&i.value!==(ST.raw[id]??'')){if(!commit(id,i.value))i.value=ST.raw[id]??''}render()});
+wrap.addEventListener('input',e=>{e.target.dataset.edit=1;fx.value=e.target.value;clrPt();acUpd(e.target)});
+wrap.addEventListener('keyup',e=>{if(e.key=='ArrowLeft'||e.key=='ArrowRight')acUpd(e.target)});
+wrap.addEventListener('dblclick',e=>{const cd=e.target.closest&&e.target.closest('.chart');if(cd){gOpen(cd.dataset.id);return}const i=e.target;if(i.tagName=='INPUT'){i.dataset.edit=1;i.setSelectionRange(i.value.length,i.value.length)}});
+wrap.addEventListener('mousedown',e=>{const a=document.activeElement,t=e.target.closest('td'),cd=e.target.closest('.chart');
+ if(cd){const r=cd.getBoundingClientRect();if(e.clientX>r.right-18&&e.clientY>r.bottom-18)return;e.preventDefault();cdrag={d:cd,x:e.clientX,y:e.clientY,l:cd.offsetLeft,t:cd.offsetTop};return}
+ if(t&&t.dataset.id&&!e.shiftKey&&canPt(a)&&a.dataset.id!=t.dataset.id){e.preventDefault();drag=t.dataset.id;putRef(a,drag);startEdge();return}
+ if(e.shiftKey&&e.target.tagName=='INPUT'){e.preventDefault();const[c,r]=P(e.target.dataset.id);cur={c,r};updSel();return}
+ if(t&&t.dataset.id&&e.button==0&&!(e.target===a&&a.dataset.edit)){e.preventDefault();const i=t.querySelector('input'),c=+t.dataset.c,r=+t.dataset.r;i.focus();anc={c,r};cur={c,r};updSel();sd=true;startEdge()}});
+wrap.addEventListener('keydown',e=>{const i=e.target;if(i.tagName!='INPUT')return;const k=e.key,id=i.dataset.id;
+ if(acL.length){if(k=='ArrowDown'||k=='ArrowUp'){e.preventDefault();acI=(acI+(k=='ArrowDown'?1:acL.length-1))%acL.length;acDraw();return}
+  if(k=='Tab'){e.preventDefault();acPick(i,acL[acI]);return}
+  if(k=='Escape'){e.preventDefault();acHide();return}}
+ if(k==' '&&!i.dataset.edit){const kk=ctlAt(id);if(kk&&kk.cb){e.preventDefault();cbTog(id);return}}
+ if(e.altKey&&k=='ArrowDown'){const kk=ctlAt(id);if(kk&&kk.dd!==undefined){e.preventDefault();ddOpen(i.parentElement);return}}
+ if((e.ctrlKey||e.metaKey)&&(k=='d'||k=='r')){e.preventDefault();if(!i.readOnly&&i.value!==(ST.raw[id]??''))commit(id,i.value);fill(k);i.value=ST.raw[id]??'';return}
+ const ar={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[k];
+ if(ar){if(e.shiftKey){e.preventDefault();cur={c:Math.max(0,Math.min(C-1,cur.c+ar[0])),r:Math.max(1,Math.min(R,cur.r+ar[1]))};show(cur.r,cur.c);updSel();return}
+  if(ar[0]&&i.dataset.edit)return;e.preventDefault();{const mg=mergeAt(anc.c,anc.r);let bc=anc.c,br=anc.r;if(mg){if(ar[0]>0)bc=mg.c2;else if(ar[0]<0)bc=mg.c1;if(ar[1]>0)br=mg.r2;else if(ar[1]<0)br=mg.r1}mv(bc+ar[0],br+ar[1])}return}
+ if(k=='Enter'){e.preventDefault();const mg=mergeAt(anc.c,anc.r);mv(anc.c,e.shiftKey?(mg?mg.r1:anc.r)-1:(mg?mg.r2:anc.r)+1)}
+ else if(k=='Escape'){i.value=ST.raw[id]??'';delete i.dataset.edit;fx.value=i.value;i.select()}
+ else if(k=='F2'){i.dataset.edit=1;i.setSelectionRange(i.value.length,i.value.length)}
+ else if(k=='Delete'||k=='Backspace'){const q=rc();if(!i.dataset.edit&&(q.c1!=q.c2||q.r1!=q.r2)){e.preventDefault();for(let r=q.r1;r<=q.r2;r++)for(let c=q.c1;c<=q.c2;c++){const x=CL(c)+r;if(!LOCK.has(x))delete ST.raw[x]}save();render();i.value=ST.raw[id]??''}else if(k=='Delete'&&!i.dataset.edit){e.preventDefault();i.value='';fx.value=''}}});
+fx.addEventListener('input',()=>{const i=$(`input[data-id="${CL(anc.c)}${anc.r}"]`);if(i&&!i.readOnly){i.value=fx.value;i.dataset.edit=1}});
+fx.addEventListener('change',()=>{const id=CL(anc.c)+anc.r;if(!LOCK.has(id)){const ok=commit(id,fx.value);render();if(!ok)fx.value=ST.raw[id]??''}});
+$('#bB').onclick=()=>sty(s=>s.b=s.b?0:1);
+$('#bE').onclick=()=>sty(s=>s.f=s.f=='€'?'':'€');
+$('#bP').onclick=()=>sty(s=>s.f=s.f=='%'?'':'%');
+$('#b1').onclick=()=>sty(s=>s.d=Math.min(10,(s.d??0)+1));
+$('#b0').onclick=()=>sty(s=>s.d=Math.max(0,(s.d??1)-1));
+let rt;const hasStart=()=>ORIG.bladen.some(b=>Object.keys(b.template||{}).length)||Object.keys(ORIG.namen||{}).length>0;
+const resetStart=()=>{setBL(ORIG);tpl();save();use(first())};
+const resetEmpty=()=>{BL=[1,2,3].map(i=>({naam:'Blad'+i,template:{}}));TN={};tpl();save();use(first())};
+$('#bX').onclick=()=>{if(hasStart()){dlg('X');return}const b=$('#bX');if(b.dataset.s){clearTimeout(rt);delete b.dataset.s;b.textContent='Opnieuw beginnen';resetEmpty()}else{b.dataset.s=1;b.textContent='Zeker? Klik nogmaals';rt=setTimeout(()=>{delete b.dataset.s;b.textContent='Opnieuw beginnen'},3000)}};
+$('#bX1').onclick=()=>{resetStart();closeDlg()};
+$('#bX2').onclick=()=>{resetEmpty();closeDlg()};
+$('#tabs').onclick=e=>{const n=e.target.dataset.n;if(n&&n!=SH){if(CUR=='D'||CUR=='F')closeDlg();use(n)}};
+let PICK=null,CUR='';
+const dlg=p=>{CUR=p;$('#dlg').style.display='block';for(const k of'ICNXDGF')$('#p'+k).style.display=p==k?'block':'none';sync(true)};
+function closeDlg(){$('#dlg').style.display='none';PICK=null;CUR='';document.querySelectorAll('#dlg .pk.on').forEach(b=>b.classList.remove('on'));sync(true)}
+const selText=(abs,pre)=>{const q=rc(),A=(c,r)=>(abs?'$':'')+CL(c)+(abs?'$':'')+r;return(pre?shp(SH):'')+A(q.c1,q.r1)+(q.c1==q.c2&&q.r1==q.r2?'':':'+A(q.c2,q.r2))};
+function pick(el,keep){if(PICK&&PICK.el===el&&!keep)PICK=null;else{PICK={el,abs:el.dataset.abs=='1',pre:el.dataset.pre=='1'};if(!keep)el.value=selText(PICK.abs,PICK.pre)}
+ document.querySelectorAll('#dlg .pk').forEach(b=>b.classList.toggle('on',!!PICK&&PICK.el===b.parentElement.querySelector('input')))}
+$('#dlg').addEventListener('click',e=>{const b=e.target.closest('.pk');if(b)pick(b.parentElement.querySelector('input'))});
+$('#dlg').addEventListener('input',e=>{if(PICK&&e.target===PICK.el){PICK=null;document.querySelectorAll('#dlg .pk.on').forEach(b=>b.classList.remove('on'))}});
+window.addEventListener('resize',()=>sync());
+document.querySelectorAll('#dlg .cl').forEach(b=>b.onclick=()=>closeDlg());
+if(CONFIG.codeVeld===false)$('#bC').style.display='none';
+$('#bC').onclick=()=>{$('#cm').textContent='';dlg('C')};
+$('#bL').onclick=()=>{const t=$('#code').value.trim(),r=decX(t);if(!r.o){$('#cm').textContent=r.err;return}CODE=t;ORIG=r.o;setBL(r.o);tpl();save();use(first());closeDlg()};
+$('#cfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#code').value=(await f.text()).trim();$('#bL').click();e.target.value=''};
+const F2={naam:'#fN',voornaam:'#fV',klas:'#fK',datum:'#fD',opdracht:'#fO'};
+$('#bD').onclick=()=>{const t=new Date(),d={datum:new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,10),opdracht:CONFIG.opdracht||'',...INFO};for(const[k,id]of Object.entries(F2))$(id).value=d[k]||'';dlg('I')};
+$('#bG').onclick=()=>{let ok=true;for(const[k,id]of Object.entries(F2)){const e=$(id),v=e.value.trim();INFO[k]=v;e.style.outline=v?'':'2px solid #d33';if(!v)ok=false}if(!ok)return;save();
+ const a=document.createElement('a');a.href=URL.createObjectURL(xlsxBlob());a.download=[INFO.klas,INFO.naam,INFO.voornaam,INFO.opdracht].join('_').replace(/[^\p{L}\p{N}\-]+/gu,'_')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);closeDlg()};
+
+/* ---------- selectievakjes en keuzelijsten ---------- */
+const hit=(x,q)=>x.c1<=q.c2&&x.c2>=q.c1&&x.r1<=q.r2&&x.r2>=q.r1;
+const sub=(x,q)=>{if(!hit(x,q))return[x];const o=[];if(x.r1<q.r1)o.push({...x,r2:q.r1-1});if(x.r2>q.r2)o.push({...x,r1:q.r2+1});const a=Math.max(x.r1,q.r1),b=Math.min(x.r2,q.r2);if(x.c1<q.c1)o.push({...x,r1:a,r2:b,c2:q.c1-1});if(x.c2>q.c2)o.push({...x,r1:a,r2:b,c1:q.c2+1});return o};
+const strip=(kind,q,sh=SH)=>{WB[sh].ctl=WB[sh].ctl.flatMap(x=>x.k==kind&&!x.t?sub(x,q):[x])};
+const cbTog=id=>{if(LOCK.has(id))return;setRaw(id,V[SH+'!'+id]===true?'ONWAAR':'WAAR');render()};
+$('#bCk').onclick=()=>{const q=rc();if(WB[SH].ctl.some(x=>x.k=='cb'&&!x.t&&hit(x,q)))strip('cb',q);else{WB[SH].ctl.push({k:'cb',c1:q.c1,c2:q.c2,r1:q.r1,r2:q.r2});
+ if((q.c2-q.c1+1)*(q.r2-q.r1+1)<=5000)for(let r=q.r1;r<=q.r2;r++)for(let c=q.c1;c<=q.c2;c++){const id=CL(c)+r;if(!LOCK.has(id)&&(ST.raw[id]??'')==='')ST.raw[id]='ONWAAR'}}save();render()};
+let DSH=null;
+$('#bDd').onclick=()=>{DSH=SH;const ex=WB[SH].ctl.find(x=>x.k=='dd'&&!x.t&&hit(x,{c1:anc.c,c2:anc.c,r1:anc.r,r2:anc.r}));$('#dS').value=ex?String(ex.src).replace(/^=/,''):'';$('#dm').textContent='';dlg('D');$('#dR').value=selText(false,false);pick($('#dR'),true)};
+$('#dOk').onclick=()=>{let v=$('#dS').value.trim();const g=rref($('#dR').value.trim());if(!g){$('#dm').textContent='Geef een geldig bereik op (bv. B2:B10).';return}if(!v){$('#dm').textContent='Geef opties of een bronbereik op.';return}
+ if(!v.includes(';')&&/[!:]/.test(v)&&rref(v))v='='+v;else if(v[0]=='='){try{parse(v.slice(1))}catch(e){$('#dm').textContent='Ongeldig bereik of naam.';return}}
+ strip('dd',g,DSH);WB[DSH].ctl.push({k:'dd',...g,src:v});save();render();closeDlg()};
+$('#dDel').onclick=()=>{const g=rref($('#dR').value.trim());if(g){strip('dd',g,DSH);save();render()}closeDlg()};
+const ddl=$('#ddl');let ddId=null;
+function ddOpen(td){const id=td.dataset.id,k=ctlAt(id);if(!k||k.dd===undefined||LOCK.has(id))return;const o=ddOpts(k.dd);if(!o.length)return;ddId=id;const r=td.getBoundingClientRect();
+ ddl.innerHTML=o.map(x=>`<div data-v="${esc(x)}">${esc(x)}</div>`).join('');ddl.style.left=r.left+'px';ddl.style.top=r.bottom+'px';ddl.style.minWidth=r.width+'px';ddl.style.display='block'}
+ddl.addEventListener('mousedown',e=>{e.preventDefault();const d=e.target.closest('div[data-v]');if(d&&ddId){setRaw(ddId,d.dataset.v);ddl.style.display='none';render();const i=$(`input[data-id="${ddId}"]`);if(i){i.value=d.dataset.v;i.focus()}}});
+document.addEventListener('mousedown',e=>{if(!ddl.contains(e.target)&&!(e.target.closest&&e.target.closest('td.dd')))ddl.style.display='none'});
+wrap.addEventListener('scroll',()=>{ddl.style.display='none'});
+wrap.addEventListener('click',e=>{const i=e.target;if(i.tagName!='INPUT')return;const id=i.dataset.id,k=ctlAt(id);if(!k)return;
+ if(k.cb){cbTog(id);return}if(k.dd!==undefined){const td=i.parentElement;if(e.clientX>td.getBoundingClientRect().right-22)ddOpen(td)}});
+
+/* ---------- grafieken (kolom, lijn, cirkel, spreiding) ---------- */
+const PAL=['#4472C4','#ED7D31','#A5A5A5','#FFC000','#5B9BD5','#70AD47','#264478','#9E480E'];
+const fnum=v=>String(+Number(v).toPrecision(6)).replace('.',',');
+const shp=n=>(/^[A-Za-z_][\w.]*$/.test(n)&&!/^[A-Za-z]{1,3}\d+$/.test(n)?n:"'"+n+"'")+'!';
+function nice(mn,mx){if(!isFinite(mn)||!isFinite(mx)){mn=0;mx=1}if(mn==mx)mx=mn+1;const sp=mx-mn,u=Math.pow(10,Math.floor(Math.log10(sp/5))),f=sp/5/u,s=(f<1.5?1:f<3?2:f<7?5:10)*u,a=Math.floor(mn/s)*s,b=Math.ceil(mx/s)*s,t=[];for(let v=a;v<=b+s/2;v+=s)t.push(+v.toPrecision(12));return t}
+function cdata(ch,own){const m=String(ch.bron||'').match(/^(?:'?([^'!]+)'?!)?\$?([A-Za-z]+)\$?(\d+):\$?([A-Za-z]+)\$?(\d+)$/);if(!m)return null;const sh=m[1]?SHN[m[1].toLowerCase()]:own;if(!sh||!WB[sh])return null;
+ let c1=CI(m[2].toUpperCase()),c2=CI(m[4].toUpperCase()),r1=+m[3],r2=+m[5];if(c1>c2)[c1,c2]=[c2,c1];if(r1>r2)[r1,r2]=[r2,r1];r2=Math.min(r2,r1+500);
+ const kr=ch.kopRij!==false&&r2>r1,kk=ch.kopKol!==false&&c2>c1,g=(c,r)=>{const v=cellv(CL(c)+r,sh);return v instanceof Err?'':v},rs=r1+(kr?1:0),cat=[],ser=[];
+ for(let r=rs;r<=r2;r++)cat.push(kk?g(c1,r):r-rs+1);
+ for(let c=c1+(kk?1:0);c<=c2;c++)ser.push({n:kr?Sx(g(c,r1)):'Reeks '+(ser.length+1),v:cat.map((_,i)=>{const x=g(c,rs+i);return typeof x=='number'?x:null})});
+ return{cat,ser,sh,c1,r1,c2,r2,kr,kk}}
+function chartSvg(ch,W,H){const d=cdata(ch,SH),T=esc,hd=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Arial,sans-serif" font-size="11">`;
+ if(!d||!d.ser.length)return hd+`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#b42318" font-size="13">Geen geldige gegevens: dubbelklik om aan te passen</text></svg>`;
+ const t=ch.type,pie=t=='cirkel',leg=d.ser.length>1&&!pie,top=ch.titel?32:12,bot=H-(leg?40:24),X0=pie?10:50,X1=W-(pie?130:14);
+ let s=hd+(ch.titel?`<text x="${W/2}" y="20" text-anchor="middle" font-size="14" font-weight="600">${T(ch.titel)}</text>`:'');
+ if(pie){const v=d.ser[0].v.map(x=>x>0?x:0),tot=sum(v)||1,cx=(X0+X1)/2,cy=(top+bot)/2,r=Math.max(10,Math.min(X1-X0,bot-top)/2-6);let a0=-Math.PI/2;
+  v.forEach((x,i)=>{const a1=a0+x/tot*2*Math.PI,col=PAL[i%8];
+   if(x/tot>=.9999)s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}"/>`;else if(x>0)s+=`<path d="M${cx},${cy}L${cx+r*Math.cos(a0)},${cy+r*Math.sin(a0)}A${r},${r} 0 ${a1-a0>Math.PI?1:0} 1 ${cx+r*Math.cos(a1)},${cy+r*Math.sin(a1)}Z" fill="${col}" stroke="#fff"/>`;
+   if(x/tot>.04){const m=(a0+a1)/2;s+=`<text x="${cx+r*.62*Math.cos(m)}" y="${cy+r*.62*Math.sin(m)+4}" text-anchor="middle" fill="#fff" font-weight="600">${Math.round(x/tot*100)}%</text>`}a0=a1});
+  d.cat.forEach((c,i)=>{if(i<14){const y=top+10+i*16;s+=`<rect x="${W-120}" y="${y-9}" width="10" height="10" fill="${PAL[i%8]}"/><text x="${W-106}" y="${y}">${T(Sx(c).slice(0,14))}</text>`}})}
+ else{const sp=t=='spreiding',all=d.ser.flatMap(x=>x.v).filter(v=>v!==null),xs=d.cat.map((c,i)=>typeof c=='number'?c:i+1),
+   yt=nice(sp?Math.min(...all):Math.min(0,...all),sp?Math.max(...all):Math.max(0,...all)),y0=yt[0],y1=yt[yt.length-1],py=v=>bot-(v-y0)/(y1-y0)*(bot-top);
+  for(const v of yt)s+=`<line x1="${X0}" x2="${X1}" y1="${py(v)}" y2="${py(v)}" stroke="#e1e4e8"/><text x="${X0-6}" y="${py(v)+4}" text-anchor="end" fill="#57606a">${fnum(v)}</text>`;
+  s+=`<line x1="${X0}" x2="${X0}" y1="${top}" y2="${bot}" stroke="#888"/><line x1="${X0}" x2="${X1}" y1="${bot}" y2="${bot}" stroke="#888"/>`;
+  if(sp){const xt=nice(Math.min(...xs),Math.max(...xs)),x0=xt[0],x1=xt[xt.length-1],px=v=>X0+(v-x0)/(x1-x0)*(X1-X0);
+   for(const v of xt)s+=`<text x="${px(v)}" y="${bot+14}" text-anchor="middle" fill="#57606a">${fnum(v)}</text>`;
+   d.ser.forEach((x,j)=>x.v.forEach((v,i)=>{if(v!==null)s+=`<circle cx="${px(xs[i])}" cy="${py(v)}" r="4" fill="${PAL[j%8]}"/>`}))}
+  else{const n=d.cat.length,bw=(X1-X0)/n,k=Math.ceil(n/Math.max(1,Math.floor((X1-X0)/46)));
+   d.cat.forEach((c,i)=>{if(i%k==0)s+=`<text x="${X0+(i+.5)*bw}" y="${bot+14}" text-anchor="middle" fill="#57606a">${T(Sx(c).slice(0,10))}</text>`});
+   if(y0<0)s+=`<line x1="${X0}" x2="${X1}" y1="${py(0)}" y2="${py(0)}" stroke="#888"/>`;
+   if(t=='kolom'){const m=d.ser.length,w=bw*.7/m;d.ser.forEach((x,j)=>x.v.forEach((v,i)=>{if(v!==null)s+=`<rect x="${X0+i*bw+bw*.15+j*w}" y="${Math.min(py(v),py(0))}" width="${w}" height="${Math.abs(py(v)-py(0))}" fill="${PAL[j%8]}"/>`}))}
+   else d.ser.forEach((x,j)=>{const pts=x.v.map((v,i)=>v===null?null:[X0+(i+.5)*bw,py(v)]).filter(Boolean);s+=`<polyline fill="none" stroke="${PAL[j%8]}" stroke-width="2" points="${pts.map(q=>q.join(',')).join(' ')}"/>`+pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="${PAL[j%8]}"/>`).join('')})}
+  if(leg)d.ser.forEach((x,j)=>{const lx=X0+j*100;s+=`<rect x="${lx}" y="${H-16}" width="10" height="10" fill="${PAL[j%8]}"/><text x="${lx+14}" y="${H-7}">${T(Sx(x.n).slice(0,12))}</text>`})}
+ return s+'</svg>'}
+function drawCharts(){const w=$('#wrap');w.querySelectorAll('.chart').forEach(x=>x.remove());for(const ch of WB[SH]?.charts||[]){const d=document.createElement('div');d.className='chart';d.dataset.id=ch.id;
+ d.style.cssText=`left:${56+ch.x}px;top:${24+ch.y}px;width:${ch.w}px;height:${ch.h}px`;d.title='Dubbelklik om de gegevens aan te passen. Sleep om te verplaatsen.';d.innerHTML=chartSvg(ch,ch.w,ch.h);w.appendChild(d)}}
+function chSave(d){const ch=(WB[SH]?.charts||[]).find(c=>String(c.id)==d.dataset.id);if(!ch)return;const x=d.offsetLeft-56,y=d.offsetTop-24,w=d.offsetWidth,h=d.offsetHeight;if(!w||!h)return;
+ if(x!=ch.x||y!=ch.y||w!=ch.w||h!=ch.h){const rs=w!=ch.w||h!=ch.h;Object.assign(ch,{x,y,w,h});if(rs)d.innerHTML=chartSvg(ch,w,h);save()}}
+const filled=(c,r)=>c>=0&&c<C&&r>=1&&r<=R&&(ST.raw[CL(c)+r]??'')!=='';
+function region(c,r){let a=c,b=c,t=r,d=r,ch=true,n=0;while(ch&&n++<3000){ch=false;
+ for(let y=t-1;y<=d+1&&!ch;y++)if(filled(a-1,y)){a--;ch=true}for(let y=t-1;y<=d+1&&!ch;y++)if(filled(b+1,y)){b++;ch=true}
+ for(let x=a-1;x<=b+1&&!ch;x++)if(filled(x,t-1)){t--;ch=true}for(let x=a-1;x<=b+1&&!ch;x++)if(filled(x,d+1)){d++;ch=true}}return[a,t,b,d]}
+let GID=null,GSH=null;
+function gOpen(id){const ch=id?WB[SH].charts.find(c=>String(c.id)==String(id)):null;GID=ch?ch.id:null;GSH=SH;let bron,typ='kolom',ti='';
+ if(ch){bron=ch.bron;typ=ch.type;ti=ch.titel||''}else{const q=rc();let[a,t,b,d]=[q.c1,q.r1,q.c2,q.r2];if(a==b&&t==d)[a,t,b,d]=region(a,t);bron=shp(SH)+CL(a)+t+':'+CL(b)+d}
+ $('#gType').value=typ;$('#gTi').value=ti;$('#gB').value=bron;$('#gR').checked=!ch||ch.kopRij!==false;$('#gK').checked=!ch||ch.kopKol!==false;$('#gm').textContent='';
+ $('#gDel').style.display=ch?'':'none';$('#gT').textContent=ch?'Grafiek aanpassen':'Grafiek invoegen';dlg('G');pick($('#gB'),true)}
+$('#bGr').onclick=()=>gOpen(null);
+$('#gOk').onclick=()=>{const o={type:$('#gType').value,titel:$('#gTi').value.trim(),bron:$('#gB').value.trim(),kopRij:$('#gR').checked,kopKol:$('#gK').checked},d=cdata(o,GSH);
+ if(!d||!d.ser.length){$('#gm').textContent='Geef een geldig bereik met minstens 2 kolommen of 2 rijen (bv. Blad1!A1:C5).';return}
+ const L=WB[GSH].charts;if(GID!=null)Object.assign(L.find(c=>String(c.id)==String(GID)),o);else{const w=$('#wrap');L.push({id:Date.now().toString(36)+Math.floor(Math.random()*1e3),...o,x:Math.max(0,w.scrollLeft+20),y:Math.max(0,w.scrollTop+30),w:440,h:280})}
+ save();drawCharts();closeDlg()};
+$('#gDel').onclick=()=>{WB[GSH].charts=WB[GSH].charts.filter(c=>String(c.id)!=String(GID));save();drawCharts();closeDlg()};
+const dxfI=st=>{const ok=c=>/^#[0-9a-f]{6}$/i.test(c||''),f=(st.b?'<b/>':'')+(st.i?'<i/>':'')+(st.s?'<strike/>':'')+(st.u?'<u/>':'')+(ok(st.fg)?`<color rgb="FF${st.fg.slice(1).toUpperCase()}"/>`:''),b=ok(st.bg)?`<fill><patternFill><bgColor rgb="FF${st.bg.slice(1).toUpperCase()}"/></patternFill></fill>`:'';
+ return`<dxf>${f?`<font>${f}</font>`:''}${b}</dxf>`};
+const rxy=g=>CL(g.c1)+g.r1+(g.c1==g.c2&&g.r1==g.r2?'':':'+CL(g.c2)+g.r2);
+const cfXml=(cf,dx)=>{let pr=0;return cf.map(r=>{const rs=cfRects(r.ref);if(!rs.length)return'';const sq=rs.map(rxy).join(' '),tl=CL(rs[0].c1)+rs[0].r1;pr++;
+ const q=x=>String(x??'').replace(/"/g,'""'),fv=e=>{e=String(e??'').trim();if(e[0]=='=')return toEn(e);const n=+e.replace(',','.');return e!==''&&!isNaN(n)?String(n):'"'+q(e)+'"'},t=q(r.v1);let rule='';
+ if(r.t=='scale'){const k=[r.sc.min,r.sc.mid,r.sc.max].filter(Boolean),c=x=>`<color rgb="FF${x.slice(1).toUpperCase()}"/>`;rule=`<cfRule type="colorScale" priority="${pr}"><colorScale>${k.length==3?'<cfvo type="min"/><cfvo type="percentile" val="50"/><cfvo type="max"/>':'<cfvo type="min"/><cfvo type="max"/>'}${k.map(c).join('')}</colorScale></cfRule>`}
+ else{let i=dx.indexOf(dxfI(r.st||{}));if(i<0)i=dx.push(dxfI(r.st||{}))-1;const d=`dxfId="${i}" priority="${pr}"`,f=x=>`<formula>${esc(x)}</formula>`,OP={gt:'greaterThan',ge:'greaterThanOrEqual',lt:'lessThan',le:'lessThanOrEqual',eq:'equal',ne:'notEqual',btw:'between',nbtw:'notBetween'};
+  rule={blank:`<cfRule type="containsBlanks" ${d}>${f(`LEN(TRIM(${tl}))=0`)}</cfRule>`,nonblank:`<cfRule type="notContainsBlanks" ${d}>${f(`LEN(TRIM(${tl}))>0`)}</cfRule>`,
+   contains:`<cfRule type="containsText" ${d} operator="containsText" text="${esc(r.v1)}">${f(`NOT(ISERROR(SEARCH("${t}",${tl})))`)}</cfRule>`,ncontains:`<cfRule type="notContainsText" ${d} operator="notContains" text="${esc(r.v1)}">${f(`ISERROR(SEARCH("${t}",${tl}))`)}</cfRule>`,
+   starts:`<cfRule type="beginsWith" ${d} operator="beginsWith" text="${esc(r.v1)}">${f(`LEFT(${tl},LEN("${t}"))="${t}"`)}</cfRule>`,ends:`<cfRule type="endsWith" ${d} operator="endsWith" text="${esc(r.v1)}">${f(`RIGHT(${tl},LEN("${t}"))="${t}"`)}</cfRule>`,
+   exact:`<cfRule type="cellIs" ${d} operator="equal">${f('"'+t+'"')}</cfRule>`,formula:`<cfRule type="expression" ${d}>${f(toEn(r.v1))}</cfRule>`}[r.op]||(OP[r.op]?`<cfRule type="cellIs" ${d} operator="${OP[r.op]}">${f(fv(r.v1))}${r.op=='btw'||r.op=='nbtw'?f(fv(r.v2)):''}</cfRule>`:'')}
+ return rule?`<conditionalFormatting sqref="${sq}">${rule}</conditionalFormatting>`:''}).join('')};
+const dvXml=ctl=>{const x=ctl.map(i=>{const sq=CL(i.c1)+i.r1+(i.c1==i.c2&&i.r1==i.r2?'':':'+CL(i.c2)+i.r2),f=i.k=='cb'?'"TRUE,FALSE"':typeof i.src=='string'&&i.src[0]=='='?toEn(i.src):'"'+ddOpts(i.src).join(',').replace(/"/g,'""')+'"';
+ return`<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${sq}"><formula1>${esc(f)}</formula1></dataValidation>`});return x.length?`<dataValidations count="${x.length}">${x.join('')}</dataValidations>`:''};
+const cref=(sh,c1,r1,c2,r2)=>`'${sh.replace(/'/g,"''")}'!$${CL(c1)}$${r1}`+(c1==c2&&r1==r2?'':`:$${CL(c2)}$${r2}`);
+const scache=a=>`<c:strCache><c:ptCount val="${a.length}"/>${a.map((v,i)=>`<c:pt idx="${i}"><c:v>${esc(v)}</c:v></c:pt>`).join('')}</c:strCache>`;
+const ncache=a=>`<c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${a.length}"/>${a.map((v,i)=>v===null?'':`<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>`).join('')}</c:numCache>`;
+function chartXml(ch,own){const d=cdata(ch,own),t=ch.type,rs=d.r1+(d.kr?1:0),idx=[...d.ser.keys()].slice(0,t=='cirkel'?1:99),numX=d.kk&&d.cat.every(x=>typeof x=='number');
+ const ser=j=>{const s=d.ser[j],c=d.c1+(d.kk?1:0)+j,tx=d.kr?`<c:tx><c:strRef><c:f>${esc(cref(d.sh,c,d.r1,c,d.r1))}</c:f>${scache([s.n])}</c:strRef></c:tx>`:`<c:tx><c:v>${esc(s.n)}</c:v></c:tx>`,
+   catr=d.kk?cref(d.sh,d.c1,rs,d.c1,d.r2):'',val=`<c:numRef><c:f>${esc(cref(d.sh,c,rs,c,d.r2))}</c:f>${ncache(s.v)}</c:numRef>`,fill=`<a:solidFill><a:srgbClr val="${PAL[j%8].slice(1)}"/></a:solidFill>`,h0=`<c:idx val="${j}"/><c:order val="${j}"/>${tx}`;
+   if(t=='spreiding')return`<c:ser>${h0}<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="6"/><c:spPr>${fill}</c:spPr></c:marker>${numX?`<c:xVal><c:numRef><c:f>${esc(catr)}</c:f>${ncache(d.cat)}</c:numRef></c:xVal>`:''}<c:yVal>${val}</c:yVal><c:smooth val="0"/></c:ser>`;
+   const mid=t=='kolom'?`<c:spPr>${fill}</c:spPr><c:invertIfNegative val="0"/>`:t=='lijn'?`<c:spPr><a:ln w="28575" cap="rnd">${fill}<a:round/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="5"/><c:spPr>${fill}</c:spPr></c:marker>`:d.cat.map((_,i)=>`<c:dPt><c:idx val="${i}"/><c:bubble3D val="0"/><c:spPr><a:solidFill><a:srgbClr val="${PAL[i%8].slice(1)}"/></a:solidFill><a:ln w="19050"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr></c:dPt>`).join('');
+   return`<c:ser>${h0}${mid}${d.kk?`<c:cat><c:strRef><c:f>${esc(catr)}</c:f>${scache(d.cat.map(Sx))}</c:strRef></c:cat>`:''}<c:val>${val}</c:val>${t=='lijn'?'<c:smooth val="0"/>':''}</c:ser>`},sers=idx.map(ser).join(''),A='<c:axId val="500000001"/><c:axId val="500000002"/>';
+ const gx='<c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/>',tk='<c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>';
+ let body,axes='';
+ if(t=='kolom')body=`<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>${sers}<c:gapWidth val="150"/>${A}</c:barChart>`;
+ else if(t=='lijn')body=`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${sers}<c:marker val="1"/>${A}</c:lineChart>`;
+ else if(t=='cirkel')body=`<c:pieChart><c:varyColors val="1"/>${sers}<c:firstSliceAng val="0"/></c:pieChart>`;
+ else body=`<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>${sers}${A}</c:scatterChart>`;
+ const vax=(id,pos,cr,cb)=>`<c:valAx><c:axId val="${id}"/>${gx}<c:axPos val="${pos}"/>${pos=='l'?'<c:majorGridlines/>':''}<c:numFmt formatCode="General" sourceLinked="1"/>${tk}<c:crossAx val="${cr}"/><c:crosses val="autoZero"/><c:crossBetween val="${cb}"/></c:valAx>`;
+ if(t=='kolom'||t=='lijn')axes=`<c:catAx><c:axId val="500000001"/>${gx}<c:axPos val="b"/>${tk}<c:crossAx val="500000002"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>`+vax(500000002,'l',500000001,'between');
+ else if(t=='spreiding')axes=vax(500000001,'b',500000002,'midCat')+vax(500000002,'l',500000001,'midCat');
+ const title=ch.titel?`<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>${esc(ch.titel)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>`:'<c:autoTitleDeleted val="1"/>';
+ return`<c:chart>${title}<c:plotArea><c:layout/>${body}${axes}</c:plotArea>${t=='cirkel'||d.ser.length>1?'<c:legend><c:legendPos val="r"/><c:overlay val="0"/></c:legend>':''}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>`}
+
+/* ---------- cellen samenvoegen ---------- */
+$('#bMg').onclick=()=>{const q=rc(),L=WB[SH].merges,ex=L.filter(m=>hit(m,q));
+ if(ex.length){if(ex.some(m=>m.t)){msg('Deze cellen zijn vast samengevoegd in de opdracht.');return}WB[SH].merges=L.filter(m=>!ex.includes(m));save();render();return}
+ if(q.c1==q.c2&&q.r1==q.r2){msg('Selecteer eerst meerdere cellen om samen te voegen.');return}
+ for(let r=q.r1;r<=q.r2;r++)for(let c=q.c1;c<=q.c2;c++)if(LOCK.has(CL(c)+r)){msg('Vergrendelde cellen kunnen niet worden samengevoegd.');return}
+ for(let r=q.r1;r<=q.r2;r++)for(let c=q.c1;c<=q.c2;c++)if(c!=q.c1||r!=q.r1)delete ST.raw[CL(c)+r];
+ L.push({c1:q.c1,c2:q.c2,r1:q.r1,r2:q.r2});const id=CL(q.c1)+q.r1,s=ST.st[id]=ST.st[id]||{};if(!s.al)s.al='c';save();render();anc={c:q.c1,r:q.r1};cur={c:q.c1,r:q.r1};updSel()};
+
+/* ---------- voorwaardelijke opmaak (zijpaneel) ---------- */
+let FT='one',FID=null,FSH=null,FS={};
+const fView=v=>{$('#fL').style.display=v=='L'?'block':'none';$('#fE').style.display=v=='E'?'block':'none'};
+const sixOff=()=>{PICK=null;document.querySelectorAll('#dlg .pk.on').forEach(b=>b.classList.remove('on'))};
+$('#fOp').innerHTML=CF_OPS.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');
+function cfList(){sixOff();const L=WB[FSH||SH].cf;
+ $('#fRules').innerHTML=L.length?L.map((r,i)=>{const o=(CF_OPS.find(x=>x[0]==r.op)||['',''])[1],d=r.t=='scale'?'Kleurenschaal':o+(!['blank','nonblank'].includes(r.op)&&r.v1!==''&&r.v1!==undefined?' '+r.v1+(r.op=='btw'||r.op=='nbtw'?' en '+r.v2:''):''),
+  st=r.t=='scale'?`background:linear-gradient(90deg,${r.sc.min},${r.sc.mid||r.sc.max},${r.sc.max})`:`background:${(r.st&&r.st.bg)||'#fff'};color:${(r.st&&r.st.fg)||'#000'};font-weight:${r.st&&r.st.b?700:400};font-style:${r.st&&r.st.i?'italic':'normal'}`;
+  return`<div class="rule" data-i="${i}"><div><b>${esc(r.ref)}</b><br><small>${esc(d)}</small></div><div class="chip" style="${st}">Abc</div>${r.tpl?'<span title="Vast in de opdracht">🔒</span>':'<button class="rd" title="Verwijderen">✕</button>'}</div>`}).join(''):'<p class="hint">Nog geen regels op dit blad.</p>';
+ fView('L')}
+$('#bCf').onclick=()=>{FSH=SH;dlg('F');cfList()};
+$('#fAdd').onclick=()=>cfEdit(null);
+$('#fRules').onclick=e=>{const r=e.target.closest('.rule');if(!r)return;const i=+r.dataset.i,x=WB[FSH].cf[i];
+ if(e.target.closest('.rd')){WB[FSH].cf.splice(i,1);save();render();cfList();return}if(x.tpl){msg('Deze regel is vast in de opdracht.');return}cfEdit(i)};
+function fTab(t){FT=t;$('#fT1').classList.toggle('on',t=='one');$('#fT2').classList.toggle('on',t=='scale');$('#fOne').style.display=t=='one'?'block':'none';$('#fSc').style.display=t=='scale'?'block':'none';fScPrev()}
+const fOpUi=()=>{const o=$('#fOp').value;$('#fV1').style.display=['blank','nonblank'].includes(o)?'none':'block';$('#fV2').style.display=o=='btw'||o=='nbtw'?'block':'none';$('#fV1').placeholder=o=='formula'?'bv. =$B2>10':'Waarde of formule'};
+function fPrev(){const p=$('#fPrev');p.style.cssText=`background:${FS.bg||'#fff'};color:${FS.fg||'#000'};font-weight:${FS.b?700:400};font-style:${FS.i?'italic':'normal'};text-decoration:${[FS.u?'underline':'',FS.s?'line-through':''].join(' ').trim()||'none'}`;
+ for(const[k,b]of[['b','sB'],['i','sI'],['u','sU'],['s','sS']])$('#'+b).classList.toggle('on',!!FS[k]);$('#sFg').value=FS.fg||'#000000';$('#sBg').value=FS.bg||'#ffffff'}
+const fScPrev=()=>{$('#cPrev').style.background=`linear-gradient(90deg,${$('#cMin').value},${$('#cMidOn').checked?$('#cMid').value+',':''}${$('#cMax').value})`;$('#cMid').style.display=$('#cMidOn').checked?'block':'none'};
+function cfEdit(i){FSH=FSH||SH;FID=i;const r=i!=null?WB[FSH].cf[i]:null;FT=r?r.t:'one';FS=r&&r.st?{b:0,i:0,u:0,s:0,fg:null,bg:null,...r.st}:{b:0,i:0,u:0,s:0,fg:null,bg:'#b7e1cd'};
+ $('#fR').value=r?r.ref:selText(false,false);$('#fOp').value=r?r.op||'nonblank':'nonblank';$('#fV1').value=r?r.v1||'':'';$('#fV2').value=r?r.v2||'':'';
+ const k=(r&&r.sc)||{min:'#ffffff',mid:null,max:'#57bb8a'};$('#cMin').value=k.min;$('#cMax').value=k.max;$('#cMidOn').checked=!!k.mid;$('#cMid').value=k.mid||'#ffd666';
+ fTab(FT);fOpUi();fPrev();$('#fm').textContent='';fView('E');pick($('#fR'),!!r)}
+$('#fT1').onclick=()=>fTab('one');$('#fT2').onclick=()=>fTab('scale');$('#fOp').onchange=fOpUi;
+for(const[b,k]of[['sB','b'],['sI','i'],['sU','u'],['sS','s']])$('#'+b).onclick=()=>{FS[k]=FS[k]?0:1;fPrev()};
+$('#sFg').oninput=e=>{FS.fg=e.target.value;fPrev()};$('#sBg').oninput=e=>{FS.bg=e.target.value;fPrev()};$('#sFgX').onclick=()=>{FS.fg=null;fPrev()};$('#sBgX').onclick=()=>{FS.bg=null;fPrev()};
+for(const id of['cMin','cMid','cMax','cMidOn'])$('#'+id).oninput=fScPrev;
+$('#fCancel').onclick=()=>cfList();
+$('#fOk').onclick=()=>{const ref=$('#fR').value.trim(),parts=ref.split(',').filter(x=>x.trim());if(!parts.length||cfRects(ref).length!=parts.length){$('#fm').textContent='Geef een geldig bereik op (bv. A1:A10).';return}
+ let r;if(FT=='scale')r={t:'scale',ref,sc:{min:$('#cMin').value,mid:$('#cMidOn').checked?$('#cMid').value:null,max:$('#cMax').value}};
+ else{const op=$('#fOp').value,two=op=='btw'||op=='nbtw',need=!['blank','nonblank'].includes(op);let v1=$('#fV1').value.trim(),v2=$('#fV2').value.trim();
+  if(need&&v1===''||two&&v2===''){$('#fm').textContent='Geef de waarde(n) of formule op.';return}
+  if(op=='formula'){if(v1[0]!='=')v1='='+v1;try{parse(v1.slice(1))}catch(e){$('#fm').textContent='Ongeldige formule.';return}}
+  r={t:'one',ref,op,v1:need?v1:'',v2:two?v2:'',st:{...FS}}}
+ const L=WB[FSH].cf;if(FID!=null){r.id=L[FID].id;L[FID]=r}else{r.id='c'+Date.now().toString(36);L.push(r)}save();render();cfList()};
+
+/* ---------- download als .xlsx (zonder bibliotheek) ---------- */
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t.push(c>>>0)}return t})();
+const crc=u=>{let c=-1;for(const b of u)c=crcT[(c^b)&255]^(c>>>8);return(c^-1)>>>0};
+function zipBlob(files){const e=new TextEncoder(),parts=[],cen=[],w=(a,n,l)=>{for(let i=0;i<l;i++)a.push(n>>>(8*i)&255)};let off=0;
+ for(const[name,txt]of files){const nm=e.encode(name),d=e.encode(txt),c=crc(d),h=[],q=[];
+  [[0x04034b50,4],[20,2],[0x800,2],[0,2],[0,2],[0x21,2],[c,4],[d.length,4],[d.length,4],[nm.length,2],[0,2]].forEach(([n,l])=>w(h,n,l));
+  [[0x02014b50,4],[20,2],[20,2],[0x800,2],[0,2],[0,2],[0x21,2],[c,4],[d.length,4],[d.length,4],[nm.length,2],[0,2],[0,2],[0,2],[0,2],[0,4],[off,4]].forEach(([n,l])=>w(q,n,l));
+  parts.push(Uint8Array.from(h),nm,d);cen.push(Uint8Array.from(q),nm);off+=h.length+nm.length+d.length}
+ const cs=cen.reduce((s,x)=>s+x.length,0),z=[];[[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[cs,4],[off,4],[0,2]].forEach(([n,l])=>w(z,n,l));
+ return new Blob([...parts,...cen,Uint8Array.from(z)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const EN_ERR={'#DEEL/0!':'#DIV/0!','#N/B!':'#N/A','#NAAM?':'#NAME?','#WAARDE!':'#VALUE!','#VERW!':'#REF!','#GETAL!':'#NUM!','#OVERLOOP!':'#SPILL!','#CALC!':'#CALC!'};
+const XFN=new Set(['LET','LAMBDA','CONCAT','TEXTJOIN']);
+const toEn=raw=>{const vars=new Set();try{(function w(n){if(!n||typeof n!='object')return;if(n.t=='f'){const k=ALIAS[n.n]||n.n;if(k=='LET')n.a.forEach((x,i)=>{if(i%2==0&&i<n.a.length-1&&x.t=='nm')vars.add(x.v)});if(k=='LAMBDA')n.a.slice(0,-1).forEach(x=>x.t=='nm'&&vars.add(x.v))}for(const k in n){const v=n[k];if(Array.isArray(v))v.forEach(w);else if(v&&typeof v=='object')w(v)}})(parse(raw.slice(1)))}catch(e){}
+ return raw.slice(1).split(/("(?:[^"]|"")*"|'[^']*')/).map((p,i)=>i%2?p:p.replace(/([A-Za-z][\w.]*)\(/g,(m,n)=>(ALIAS[n.toUpperCase()]||n.toUpperCase())+'(').replace(/;/g,',').replace(/\b(WAAR|ONWAAR)\b/gi,x=>/^w/i.test(x)?'TRUE':'FALSE').toUpperCase().replace(/(?<![\w.!$])([A-Z_][\w.]*)(?![\w.!])/g,(m,n)=>XFN.has(n)?'_xlfn.'+n:n=='FILTER'?'_xlfn._xlws.FILTER':vars.has(n)?'_xlpm.'+n:m)).join('')};
+function xlsxBlob(){recalc();const EX=[];const dxfs=[],fonts=['<font><sz val="11"/><name val="Calibri"/></font>'],fmts=[],fills=[],xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'],xm={};
+ const sidx=s=>{if(!s||!(s.b||s.bg||s.d!=null||s.f||s.fg||s.al))return 0;const k=JSON.stringify([s.b,s.bg,s.d,s.f,s.fg,s.al]);if(xm[k]!==undefined)return xm[k];
+  const d=s.d,z=d?'.'+'0'.repeat(d):'',code=s.f=='%'?'0'+z+'%':s.f=='€'?'"€ "'+(d!=null?'#,##0'+z:'General'):d!=null?'0'+z:null;
+  let nf=0,fi=0;if(code){let i=fmts.indexOf(code);if(i<0)i=fmts.push(code)-1;nf=164+i}
+  if(/^#[0-9a-f]{6}$/i.test(s.bg||'')){const x=s.bg.slice(1).toUpperCase();let i=fills.indexOf(x);if(i<0)i=fills.push(x)-1;fi=2+i}
+  let fo=0;if(s.b||/^#[0-9a-f]{6}$/i.test(s.fg||'')){const x=`<font>${s.b?'<b/>':''}<sz val="11"/>${/^#[0-9a-f]{6}$/i.test(s.fg||'')?`<color rgb="FF${s.fg.slice(1).toUpperCase()}"/>`:''}<name val="Calibri"/></font>`;fo=fonts.indexOf(x);if(fo<0)fo=fonts.push(x)-1}
+  const al={l:'left',c:'center',r:'right'}[s.al];xfs.push(`<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"${al?` applyAlignment="1"><alignment horizontal="${al}"/></xf>`:'/>'}`);return xm[k]=xfs.length-1};
+ const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',RT='http://schemas.openxmlformats.org/officeDocument/2006/relationships',CT='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+ const sheetXml=(n,si)=>{const W=WB[n],pre=n+'!',bw=BL.find(b=>b.naam==n)?.kolomBreedte||{};
+  const L=[...new Set([...Object.keys(W.raw),...Object.keys(W.st),...Object.keys(SP).filter(k=>k.startsWith(pre)).map(k=>k.slice(pre.length))])].map(id=>{const[c,r]=P(id);return{id,c,r}}).sort((a,b)=>a.r-b.r||a.c-b.c);
+  let rows='',cr=0;
+  for(const{id,r}of L){const raw=W.raw[id]??'',v=cellv(id,n),s=sidx(W.st[id]),fm=raw[0]=='=';if(r!=cr){if(cr)rows+='</row>';rows+=`<row r="${r}">`;cr=r}
+   let t='',val='';if(v instanceof Err){t=' t="e"';val=`<v>${EN_ERR[v.c]||'#VALUE!'}</v>`}
+   else if(typeof v=='number'){if(isFinite(v))val=`<v>${v}</v>`;else{t=' t="e"';val='<v>#NUM!</v>'}}
+   else if(typeof v=='boolean'){t=' t="b"';val=`<v>${+v}</v>`}
+   else if(v!==''){t=fm?' t="str"':' t="inlineStr"';val=fm?`<v>${esc(v)}</v>`:`<is><t xml:space="preserve">${esc(v)}</t></is>`}
+   rows+=`<c r="${id}"${s?` s="${s}"`:''}${t}>${fm?`<f${AN[pre+id]?` t="array" ref="${AN[pre+id]}"`:''}>${esc(toEn(raw))}</f>`:''}${val}</c>`}
+  if(cr)rows+='</row>';
+  const cols='<cols>'+Array.from({length:C},(_,i)=>`<col min="${i+1}" max="${i+1}" width="${((bw[CL(i)]||90)/7).toFixed(1)}" customWidth="1"/>`).join('')+'</cols>';
+  const mc=(W.merges||[]).length?`<mergeCells count="${W.merges.length}">${W.merges.map(m=>`<mergeCell ref="${rxy(m)}"/>`).join('')}</mergeCells>`:'',cfx=cfXml(W.cf||[],dxfs),dv=dvXml(W.ctl||[]),chs=(W.charts||[]).filter(c=>{const d=cdata(c,n);return d&&d.ser.length});chs.forEach(c=>EX.push({si,n,ch:c}));
+  return`${H}<worksheet ${NS} xmlns:r="${RT}"><sheetFormatPr defaultRowHeight="18" customHeight="1"/>${cols}<sheetData>${rows}</sheetData>${mc}${cfx}${dv}${chs.length?'<drawing r:id="rId1"/>':''}</worksheet>`};
+ const is=(r,a,b)=>`<row r="${r}"><c r="A${r}" t="inlineStr"><is><t>${a}</t></is></c><c r="B${r}" t="inlineStr"><is><t>${esc(b)}</t></is></c></row>`;
+ const info=[['Naam',INFO.naam],['Voornaam',INFO.voornaam],['Klas',INFO.klas],['Datum',(INFO.datum||'').split('-').reverse().join('/')],['Opdracht',INFO.opdracht],['Test',CONFIG.titel]].map(([a,b],i)=>is(i+1,a,b||'')).join('');
+ const names=BL.map(b=>b.naam),sh=[...BL.map((b,i)=>[b.naam,sheetXml(b.naam,i+1),b.verborgen]),[names.includes('Info')?'Info_':'Info',`${H}<worksheet ${NS}><sheetData>${info}</sheetData></worksheet>`,false]],n=sh.length;
+ const CNS='xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="'+RT+'"';
+ const chartFiles=()=>{const XF=[],by={};let XCT='',ci=0,di=0;EX.forEach(e=>(by[e.si]=by[e.si]||[]).push(e));
+  for(const si in by){di++;let an='',rl='';
+   by[si].forEach((e,k)=>{ci++;XF.push([`xl/charts/chart${ci}.xml`,`${H}<c:chartSpace ${CNS}>${chartXml(e.ch,e.n)}</c:chartSpace>`]);XCT+=`<Override PartName="/xl/charts/chart${ci}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`;
+    rl+=`<Relationship Id="rId${k+1}" Type="${RT}/chart" Target="../charts/chart${ci}.xml"/>`;
+    const bw=BL.find(b=>b.naam==e.n)?.kolomBreedte||{};let c=0,xx=e.ch.x;while(c<C-1&&xx>=(bw[CL(c)]||90)){xx-=bw[CL(c)]||90;c++}
+    an+=`<xdr:oneCellAnchor><xdr:from><xdr:col>${c}</xdr:col><xdr:colOff>${Math.round(xx*9525)}</xdr:colOff><xdr:row>${Math.floor(e.ch.y/24)}</xdr:row><xdr:rowOff>${Math.round(e.ch.y%24*9525)}</xdr:rowOff></xdr:from><xdr:ext cx="${Math.round(e.ch.w*9525)}" cy="${Math.round(e.ch.h*9525)}"/><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${k+2}" name="Grafiek ${k+1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="${RT}" r:id="rId${k+1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>`});
+   XF.push([`xl/drawings/drawing${di}.xml`,`${H}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">${an}</xdr:wsDr>`],
+    [`xl/drawings/_rels/drawing${di}.xml.rels`,`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rl}</Relationships>`],
+    [`xl/worksheets/_rels/sheet${si}.xml.rels`,`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RT}/drawing" Target="../drawings/drawing${di}.xml"/></Relationships>`]);
+   XCT+=`<Override PartName="/xl/drawings/drawing${di}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`}
+  return{XF,XCT}},{XF,XCT}=chartFiles();
+ const styles=`${H}<styleSheet ${NS}>${fmts.length?`<numFmts count="${fmts.length}">${fmts.map((f,i)=>`<numFmt numFmtId="${164+i}" formatCode="${esc(f)}"/>`).join('')}</numFmts>`:''}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${2+fills.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills.map(x=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${x}"/></patternFill></fill>`).join('')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>${dxfs.length?`<dxfs count="${dxfs.length}">${dxfs.join('')}</dxfs>`:''}</styleSheet>`;
+ const R2='http://schemas.openxmlformats.org/package/2006/relationships',dn=Object.keys(NM).length?'<definedNames>'+Object.keys(NM).sort().map(u=>`<definedName name="${esc(NMN[u]||u)}">${esc(toEn('='+NM[u]))}</definedName>`).join('')+'</definedNames>':'';
+ return zipBlob([
+  ['[Content_Types].xml',`${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/>${sh.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${CT}worksheet+xml"/>`).join('')}${XCT}</Types>`],
+  ['_rels/.rels',`${H}<Relationships xmlns="${R2}"><Relationship Id="rId1" Type="${RT}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',`${H}<workbook ${NS} xmlns:r="${RT}"><sheets>${sh.map(([nm,,hd],i)=>`<sheet name="${esc(nm)}" sheetId="${i+1}"${hd?' state="hidden"':''} r:id="rId${i+1}"/>`).join('')}</sheets>${dn}</workbook>`],
+  ['xl/_rels/workbook.xml.rels',`${H}<Relationships xmlns="${R2}">${sh.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${RT}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${n+1}" Type="${RT}/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',styles],...sh.map(([,x],i)=>[`xl/worksheets/sheet${i+1}.xml`,x]),...XF])}
+
+/* ---------- namen beheren ---------- */
+const nrow=(n,e,lk)=>`<div class="nr"><input class="n1" value="${esc(n)}" placeholder="Naam"${lk?' disabled':''}><div class="rg"><input class="n2" data-pre="1" data-abs="1" value="${esc(e)}" placeholder="bv. Blad1!$C$2:$C$5, 0.21 of LAMBDA(x;x*2)"${lk?' disabled':''}>${lk?'<span title="Vast in de opdracht">🔒</span>':'<button class="pk" title="Kies het bereik op het blad">⊞</button><button class="nd" title="Verwijderen">✕</button>'}</div></div>`;
+$('#bN').onclick=()=>{const t=Object.keys(TN).map(k=>k.toUpperCase());$('#nm2').textContent='';
+ $('#nl').innerHTML=Object.keys(NM).sort((a,b)=>(t.includes(b)?1:0)-(t.includes(a)?1:0)||a.localeCompare(b)).map(u=>nrow(NMN[u],NM[u],t.includes(u))).join('');dlg('N')};
+$('#bNa').onclick=()=>{$('#nl').insertAdjacentHTML('beforeend',nrow('','',false));$('#nl').lastElementChild.querySelector('input').focus()};
+$('#nl').onclick=e=>{if(e.target.classList.contains('nd'))e.target.closest('.nr').remove()};
+$('#bNs').onclick=()=>{const seen=new Set(Object.keys(TN).map(k=>k.toUpperCase())),add={};let er='';
+ for(const r of document.querySelectorAll('#nl .nr')){const i=r.querySelectorAll('input');if(i[0].disabled)continue;const n=i[0].value.trim(),e=i[1].value.trim().replace(/^=/,'');if(!n&&!e)continue;
+  if(!validName(n)){er=`Ongeldige naam: "${n}" (letters, cijfers, _ en .; niet als een celverwijzing of functienaam)`;break}if(seen.has(n.toUpperCase())){er=`De naam "${n}" komt dubbel voor`;break}
+  if(!e){er=`Geef "${n}" een bereik, waarde of LAMBDA`;break}try{parse(e)}catch(x){er=`Ongeldige formule bij "${n}"`;break}seen.add(n.toUpperCase());add[n]=e}
+ if(er){$('#nm2').textContent=er;return}
+ for(const u of Object.keys(NM))if(!Object.keys(TN).some(k=>k.toUpperCase()==u)){delete NM[u];delete NMN[u]}
+ for(const[n,e]of Object.entries(add)){NM[n.toUpperCase()]=e;NMN[n.toUpperCase()]=n}save();render();closeDlg()};
+
+/* ---------- werkbladen hernoemen (dubbelklik op het tabblad) ---------- */
+function renameSheet(o,n){if(!n||n.length>31||/[\[\]:*?\/\\']/.test(n))return'Ongeldige bladnaam (max. 31 tekens, zonder [ ] : * ? / \\ \').';
+ if(BL.some(b=>b.naam!=o&&b.naam.toLowerCase()==n.toLowerCase()))return'Die bladnaam bestaat al.';
+ const m={[o.toLowerCase()]:n},rn=f=>rnAll(f,m);
+ for(const b of BL){if(b.naam==o)b.naam=n;for(const k in b.template){const c=b.template[k];if(c&&typeof c=='object'){if(typeof c.v=='string'&&c.v[0]=='=')c.v=rn(c.v)}else if(typeof c=='string'&&c[0]=='=')b.template[k]=rn(c)}}
+ for(const k in TN)TN[k]=rn(String(TN[k]));
+ for(const b of BL){for(const x of b.lijsten||[])if(String(x.bron)[0]=='=')x.bron=rn(x.bron);for(const g of b.grafieken||[])g.bron=rn(g.bron);for(const r of b.opmaak||[]){if(String(r.v1||'')[0]=='=')r.v1=rn(r.v1);if(String(r.v2||'')[0]=='=')r.v2=rn(r.v2)}}
+ for(const s in WB){for(const x of WB[s].ctl||[])if(typeof x.src=='string'&&x.src[0]=='=')x.src=rn(x.src);for(const g of WB[s].charts||[])g.bron=rn(g.bron);for(const r of WB[s].cf||[]){if(String(r.v1||'')[0]=='=')r.v1=rn(r.v1);if(String(r.v2||'')[0]=='=')r.v2=rn(r.v2)}}
+ const W=WB[o];delete WB[o];WB[n]=W;LK[n]=LK[o];delete LK[o];
+ for(const s in WB)for(const id in WB[s].raw)if(WB[s].raw[id][0]=='=')WB[s].raw[id]=rn(WB[s].raw[id]);
+ for(const u in NM)NM[u]=rn(NM[u]);
+ SHN={};for(const b of BL)SHN[b.naam.toLowerCase()]=b.naam;
+ if(SH==o)SH=n;ST=WB[SH];LOCK=LK[SH];save();render();tabs();return''}
+$('#tabs').ondblclick=e=>{const o=e.target.dataset.n;if(!o)return;const i=document.createElement('input');i.value=o;e.target.replaceWith(i);i.focus();i.select();let d=0;
+ const fin=ok=>{if(d)return;d=1;const v=i.value.trim(),er=ok&&v&&v!=o?renameSheet(o,v):'';tabs();if(er){$('#ins').textContent=er;setTimeout(()=>$('#ins').textContent=CONFIG.instructie||'',4000)}};
+ i.onkeydown=k=>{if(k.key=='Enter')fin(true);if(k.key=='Escape')fin(false)};i.onblur=()=>fin(true)};
+
+/* ---------- naamvak: gaan naar cel/bereik/naam, of een naam maken ---------- */
+const REF=/^(?:'?([^'!]+)'?!)?\$?([A-Za-z]{1,2})\$?(\d+)(?::\$?([A-Za-z]{1,2})\$?(\d+))?$/;
+function gotoRef(sh,c1,r1,c2,r2){if(sh&&SHN[sh.toLowerCase()]&&SHN[sh.toLowerCase()]!=SH){const n=SHN[sh.toLowerCase()];if(BL.find(b=>b.naam==n)?.verborgen)return;use(n)}
+ c1=Math.min(c1,C-1);c2=Math.min(c2,C-1);r1=Math.min(r1,R);r2=Math.min(r2,R);focusCell(c1,r1);anc={c:c1,r:r1};cur={c:c2,r:r2};show(r2,c2);updSel()}
+const validName=v=>/^[A-Za-z_][\w.]*$/.test(v)&&!/^[A-Za-z]{1,3}\d+$/.test(v)&&!/^(TRUE|FALSE|WAAR|ONWAAR|R|C)$/i.test(v)&&!F[v.toUpperCase()]&&!ALIAS[v.toUpperCase()];
+$('#nb').addEventListener('focus',e=>e.target.select());
+$('#nb').addEventListener('keydown',e=>{if(e.key!='Enter')return;e.preventDefault();const v=e.target.value.trim(),u=v.toUpperCase(),a=anc.c,b=anc.r;
+ let m=v.match(REF);if(!m&&NM[u]!==undefined)m=NM[u].match(REF);
+ if(m){gotoRef(m[1],CI(m[2].toUpperCase()),+m[3],m[4]?CI(m[4].toUpperCase()):CI(m[2].toUpperCase()),m[5]?+m[5]:+m[3]);return}
+ if(validName(v)&&!Object.keys(TN).some(k=>k.toUpperCase()==u)){const q=rc(),sn=/\W/.test(SH)?`'${SH}'`:SH,A=(c,r)=>'$'+CL(c)+'$'+r;
+  NM[u]=sn+'!'+A(q.c1,q.r1)+(q.c1==q.c2&&q.r1==q.r2?'':':'+A(q.c2,q.r2));NMN[u]=v;save();render()}
+ else e.target.value=CL(anc.c)+anc.r;
+ focusCell(a,b)});
+
+/* ---------- start ---------- */
+$('#ti').textContent=CONFIG.titel;$('#ins').textContent=CONFIG.instructie||'';document.title=CONFIG.titel;
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ORIG=(saved&&saved.code&&dec(saved.code))||(CONFIG.startcode&&dec(CONFIG.startcode))||{bladen:CONFIG.bladen||[{naam:'Blad1',template:CONFIG.template||{}}],namen:CONFIG.namen};
+setBL(saved&&saved.bl?{bladen:saved.bl,namen:saved.tn}:ORIG);if(saved&&saved.rc){R=saved.rc[0];C=saved.rc[1]}
+CODE=(saved&&saved.code)||'';INFO=(saved&&saved.info)||{};tpl();if(saved&&saved.sheets)restore(saved);use(first());
+</script>
+</body></html>
